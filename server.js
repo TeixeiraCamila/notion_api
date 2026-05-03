@@ -21,7 +21,7 @@ const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:5174',
   'http://localhost:3000',
-  'https://biblioteca-notion-68vg.vercel.app',
+  'https://book-journal-68vg.vercel.app',
   'https://no-sleep-land-front.vercel.app',
   process.env.FRONTEND_URL,
 ].filter(Boolean)
