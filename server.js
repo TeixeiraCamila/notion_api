@@ -22,7 +22,8 @@ const allowedOrigins = [
   'http://localhost:5174',
   'http://localhost:3000',
   'https://book-journal-chi.vercel.app',
-  'https://no-sleep-land-front.vercel.app',
+  'https://no-sleep-land.vercel.app',
+  'https://no-sleep-land.vercel.app',
   process.env.FRONTEND_URL,
 ].filter(Boolean)
 
