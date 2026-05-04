@@ -86,6 +86,7 @@ if (booksDomain) {
 if (entertainmentDomain) {
   const entertainmentModule = await import('./lib/domains/entertainment/routes.js')
   const entertainmentRouter = entertainmentModule.default
+  console.log('📋 Router type:', typeof entertainmentRouter, entertainmentRouter)
   app.use('/api/entertainment', entertainmentRouter)
   console.log('🔗 Rotas [/api/entertainment] registradas')
 }
