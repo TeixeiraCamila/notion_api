@@ -1,9 +1,22 @@
+# Dependencies
 node_modules/
+
+# Environment
 .env
 .env.local
+.env.*.local
+
+# Logs
 *.log
+
+# Editor
 .vscode/
 .idea/
+*.sw?
+
+# OS
 .DS_Store
+
+# Misc
 .vercel/
 coverage/
