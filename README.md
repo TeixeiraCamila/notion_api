@@ -1,6 +1,14 @@
-# Notion API Unificada
+# Notion API
 
-Backend Express para gerenciamento de **Books** e **Entertainment** usando Notion como CMS.
+REST API para gerenciar Books e Entertainment usando Notion como CMS.
+
+## Tecnologias
+
+- **Express 5** - Framework web
+- **@notionhq/client** - Cliente oficial Notion API
+- **NodeCache** - Cache em memória
+- **Zod** - Validação de schemas
+- **CORS** - Cross-origin requests
 
 ## Quick Start
 
@@ -9,36 +17,7 @@ npm install
 npm run dev
 ```
 
-Servidor: `http://localhost:3000`
-
-## Estrutura
-
-```
-backend__final/
-├── server.js
-├── vercel.json
-├── favicon.svg / .ico
-├── lib/
-│   ├── client.js          # Cliente Notion + cache
-│   ├── errors.js          # Tratamento de erros
-│   └── domains/
-│       ├── index.js       # Registro de domínios
-│       ├── books/         # CRUD de livros
-│       │   ├── routes.js
-│       │   ├── controller.js
-│       │   ├── service.js
-│       │   ├── mappers.js
-│       │   └── schema.js
-│       ├── entertainment/ # CRUD de entretenimento
-│       │   ├── routes.js
-│       │   ├── controller.js
-│       │   ├── service.js
-│       │   ├── mappers.js
-│       │   └── schema.js
-│       └── shared/
-│           └── users.js   # Gerenciamento de usuários
-└── .env
-```
+API disponível em `http://localhost:3000`
 
 ## Variáveis de Ambiente
 
@@ -51,66 +30,63 @@ PORT=3000
 NODE_ENV=development
 ```
 
-## Endpoints - Books (`/api/books`)
+## Endpoints
+
+### Books `/api/books`
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
-| GET | `/api/books` | Listar livros |
-| GET | `/api/books/:id` | Detalhe do livro |
-| POST | `/api/books` | Criar livro |
-| PATCH | `/api/books/:id` | Atualizar livro |
-| DELETE | `/api/books/:id` | Deletar livro |
+| GET | `/` | Listar livros |
+| GET | `/all` | Todos os livros |
+| GET | `/options` | Opções do banco |
+| GET | `/:id` | Detalhe |
+| GET | `/:id/content` | Conteúdo |
+| POST | `/` | Criar |
+| POST | `/:id/content` | Adicionar conteúdo |
+| PATCH | `/:id` | Atualizar |
+| PATCH | `/:id/content` | Substituir conteúdo |
+| DELETE | `/:id` | Arquivar |
 
-## Endpoints - Entertainment (`/api/entertainment`)
-
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | `/api/entertainment` | Listar entretenimento |
-| GET | `/api/entertainment/:id` | Detalhe |
-| POST | `/api/entertainment` | Criar |
-| PATCH | `/api/entertainment/:id` | Atualizar |
-| DELETE | `/api/entertainment/:id` | Deletar |
-
-## Endpoints - Users (`/api/users`)
+### Entertainment `/api/entertainment`
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
-| GET | `/api/users` | Listar usuários |
+| GET | `/` | Listar |
+| GET | `/all` | Todos |
+| GET | `/options` | Opções do banco |
+| GET | `/:id` | Detalhe |
+| POST | `/` | Criar |
+| PATCH | `/:id` | Atualizar |
+| DELETE | `/:id` | Arquivar |
 
-## Endpoints - Sistema
+### Users `/api/users`
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
-| GET | `/` | Info da API |
+| GET | `/` | Listar |
+| GET | `/:id` | Detalhe |
+
+### Sistema
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/` | Info API |
 | GET | `/health` | Health check |
 
-## Arquitetura
+## Estrutura
 
 ```
-Request → routes.js → controller.js → service.js → Notion API
-                ↓           ↓              ↓
-            validation   mappers        cache
+lib/
+├── client.js         # Cliente Notion + cache
+└── domains/
+    ├── index.js     # Registro de domínios
+    ├── books/       # CRUD livros
+    ├── entertainment/ # CRUD entretenimento
+    └── shared/users.js
 ```
 
-- **Routes**: Roteamento e validação de inputs (Zod schemas)
-- **Controller**: Lógica de request/response
-- **Service**: Regras de negócio e cache
-- **Mappers**: Transformação de dados Notion ↔ API
+## Deploy (Vercel)
 
-## Deploy Vercel
-
-1. Importar repositório na Vercel
+1. Importar repositório
 2. Adicionar variáveis de ambiente
 3. Deploy automático
-
-## Tecnologias
-
-- Express 5
-- @notionhq/client
-- NodeCache
-- Zod (validação)
-- Vercel (deploy)
-
-## Licença
-
-MIT
