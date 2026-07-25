@@ -30,7 +30,7 @@ const allowedOrigins = [
   "https://book-journal-chi.vercel.app",
   "https://no-sleep-land.vercel.app",
   "https://dashboard-journal.vercel.app",
-  process.env.FRONTEND_URL,
+  ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(",") : []),
 ].filter(Boolean);
 
 // Middleware CORS: valida origem da requisição, bloqueia domínios não autorizados
