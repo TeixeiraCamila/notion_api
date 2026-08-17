@@ -56,7 +56,7 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
-app.use(express.static(__dirname));
+app.use(express.static(path.join(__dirname, "public"))); // Servir arquivos estáticos da pasta "public"
 
 // Rota raiz: exibe status, versão e lista de domínios ativos da API
 app.get("/", (req, res) => {
