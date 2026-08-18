@@ -41,8 +41,8 @@ const corsOptions = {
       callback(null, true);
     } else {
       console.warn("⚠️ CORS bloqueado para origem:", origin);
-      callback(new Error("Bloqueado pelo CORS: Domínio não autorizado"));
-      err.statusCode = 403; // Adiciona statusCode ao erro para o middleware de erro
+      const err = new Error("Bloqueado pelo CORS: Domínio não autorizado");
+      err.statusCode = 403;
       callback(err);
     }
   },
