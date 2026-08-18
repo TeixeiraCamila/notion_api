@@ -1,6 +1,6 @@
 # Notion API
 
-REST API unificada que utiliza o Notion como CMS (headless CMS) para gerenciar livros (*Books*) e entretenimento (*Entertainment*). Cada domínio opera de forma independente com suas próprias credenciais e banco de dados no Notion.
+REST API unificada que utiliza o Notion como CMS (headless CMS) para gerenciar livros (_Books_) e entretenimento (_Entertainment_). Cada domínio opera de forma independente com suas próprias credenciais e banco de dados no Notion.
 
 ## Tecnologias
 
@@ -112,55 +112,55 @@ FRONTEND_URL=
 
 ## Scripts
 
-| Comando | Descrição |
-|---------|-----------|
-| `npm run dev` | Inicia servidor com hot-reload (`node --watch`) |
-| `npm start` | Inicia servidor em produção |
-| `npm run vercel-build` | Build para deploy na Vercel |
+| Comando                | Descrição                                       |
+| ---------------------- | ----------------------------------------------- |
+| `npm run dev`          | Inicia servidor com hot-reload (`node --watch`) |
+| `npm start`            | Inicia servidor em produção                     |
+| `npm run vercel-build` | Build para deploy na Vercel                     |
 
 ## Rotas
 
 ### Books `/api/books`
 
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | `/` | Listar livros (paginado, com busca e filtro) |
-| GET | `/all` | Todos os livros (paginação automática) |
-| GET | `/options` | Opções disponíveis (status, gêneros, etc) |
-| GET | `/stats` | Estatísticas computadas |
-| GET | `/:id` | Detalhe de um livro |
-| GET | `/:id/content` | Conteúdo do livro |
-| POST | `/` | Criar novo livro |
-| POST | `/:id/content` | Adicionar conteúdo ao livro |
-| PATCH | `/:id` | Atualizar livro |
-| PATCH | `/:id/content` | Substituir conteúdo do livro |
-| DELETE | `/:id` | Arquivar livro |
+| Método | Rota           | Descrição                                    |
+| ------ | -------------- | -------------------------------------------- |
+| GET    | `/`            | Listar livros (paginado, com busca e filtro) |
+| GET    | `/all`         | Todos os livros (paginação automática)       |
+| GET    | `/options`     | Opções disponíveis (status, gêneros, etc)    |
+| GET    | `/stats`       | Estatísticas computadas                      |
+| GET    | `/:id`         | Detalhe de um livro                          |
+| GET    | `/:id/content` | Conteúdo do livro                            |
+| POST   | `/`            | Criar novo livro                             |
+| POST   | `/:id/content` | Adicionar conteúdo ao livro                  |
+| PATCH  | `/:id`         | Atualizar livro                              |
+| PATCH  | `/:id/content` | Substituir conteúdo do livro                 |
+| DELETE | `/:id`         | Arquivar livro                               |
 
 ### Entertainment `/api/entertainment`
 
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | `/` | Listar itens (paginado) |
-| GET | `/all` | Todos os itens |
-| GET | `/options` | Opções do banco |
-| GET | `/:id` | Detalhe do item |
-| POST | `/` | Criar novo item |
-| PATCH | `/:id` | Atualizar item |
-| DELETE | `/:id` | Arquivar item |
+| Método | Rota       | Descrição               |
+| ------ | ---------- | ----------------------- |
+| GET    | `/`        | Listar itens (paginado) |
+| GET    | `/all`     | Todos os itens          |
+| GET    | `/options` | Opções do banco         |
+| GET    | `/:id`     | Detalhe do item         |
+| POST   | `/`        | Criar novo item         |
+| PATCH  | `/:id`     | Atualizar item          |
+| DELETE | `/:id`     | Arquivar item           |
 
 ### Users `/api/users`
 
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | `/` | Listar usuários do workspace |
-| GET | `/:id` | Detalhe do usuário |
+| Método | Rota   | Descrição                    |
+| ------ | ------ | ---------------------------- |
+| GET    | `/`    | Listar usuários do workspace |
+| GET    | `/:id` | Detalhe do usuário           |
 
 ### Sistema
 
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | `/` | Informações da API (versão, domínios ativos) |
-| GET | `/health` | Health check |
+| Método | Rota      | Descrição                                    |
+| ------ | --------- | -------------------------------------------- |
+| GET    | `/`       | Informações da API (versão, domínios ativos) |
+| GET    | `/health` | Health check                                 |
 
 ## Exemplos de Requisição
 
@@ -188,44 +188,44 @@ O sistema **não possui banco de dados próprio**. Todo o armazenamento é feito
 
 O database do Notion deve conter as propriedades mapeadas pelo `mappers.js`:
 
-| Propriedade | Tipo no Notion | Descrição |
-|-------------|---------------|-----------|
-| Name | title | Título do livro |
-| Author | multi_select | Autores |
-| Status | select | Status de leitura |
-| Total Pages | number | Total de páginas |
-| Currently on | number | Página atual |
-| Was read in | multi_select | Ano(s) de leitura |
-| Start and End | date | Período de leitura |
-| Cover | files | URL da capa |
-| Type | multi_select | Tipo (audiobook, kindle, etc) |
-| Tags | multi_select | Gêneros |
-| Rate | select | Avaliação |
-| Book Series Name | select | Nome da série |
-| I have a copy of this | checkbox | Possui cópia física |
-| First published in | select | Ano de publicação |
-| Published by | multi_select | Editora |
-| Quest | multi_select | Metas/desafios |
-| Atlas | select | Atlas literário |
-| Progress | formula | Progresso calculado |
+| Propriedade           | Tipo no Notion | Descrição                     |
+| --------------------- | -------------- | ----------------------------- |
+| Name                  | title          | Título do livro               |
+| Author                | multi_select   | Autores                       |
+| Status                | select         | Status de leitura             |
+| Total Pages           | number         | Total de páginas              |
+| Currently on          | number         | Página atual                  |
+| Was read in           | multi_select   | Ano(s) de leitura             |
+| Start and End         | date           | Período de leitura            |
+| Cover                 | files          | URL da capa                   |
+| Type                  | multi_select   | Tipo (audiobook, kindle, etc) |
+| Tags                  | multi_select   | Gêneros                       |
+| Rate                  | select         | Avaliação                     |
+| Book Series Name      | select         | Nome da série                 |
+| I have a copy of this | checkbox       | Possui cópia física           |
+| First published in    | select         | Ano de publicação             |
+| Published by          | multi_select   | Editora                       |
+| Quest                 | multi_select   | Metas/desafios                |
+| Atlas                 | select         | Atlas literário               |
+| Progress              | formula        | Progresso calculado           |
 
 ### Estrutura do Database Entertainment
 
-| Propriedade | Tipo no Notion | Descrição |
-|-------------|---------------|-----------|
-| Name | title | Título |
-| Status | status | Status (Completed, Watching, etc) |
-| Progress | rich_text | Progresso textual |
-| Rating | select | Avaliação |
-| Type | select | Tipo (Movie, Series, Anime) |
-| Date | date | Data de início/fim |
-| Nacionalidade | select | País de origem |
-| Studios/Streaming | multi_select | Estúdios/streaming |
-| Genres/Tags | multi_select | Gêneros |
-| Episodes seen | number | Episódios vistos |
-| Episodes | number | Total de episódios |
-| Cover | files | URL da capa |
-| Quest | multi_select | Metas/desafios |
+| Propriedade       | Tipo no Notion | Descrição                         |
+| ----------------- | -------------- | --------------------------------- |
+| Name              | title          | Título                            |
+| Status            | status         | Status (Completed, Watching, etc) |
+| Progress          | rich_text      | Progresso textual                 |
+| Rating            | select         | Avaliação                         |
+| Type              | select         | Tipo (Movie, Series, Anime)       |
+| Date              | date           | Data de início/fim                |
+| Nacionalidade     | select         | País de origem                    |
+| Studios/Streaming | multi_select   | Estúdios/streaming                |
+| Genres/Tags       | multi_select   | Gêneros                           |
+| Episodes seen     | number         | Episódios vistos                  |
+| Episodes          | number         | Total de episódios                |
+| Cover             | files          | URL da capa                       |
+| Quest             | multi_select   | Metas/desafios                    |
 
 ## Autenticação
 
@@ -235,26 +235,26 @@ Rotas de leitura (GET) são públicas.
 
 ## Middlewares
 
-| Middleware | Descrição |
-|------------|-----------|
-| `cors` | Permite origens configuradas |
-| `express.json` | Parse de JSON com limite de 10mb |
-| `express.urlencoded` | Parse de URL-encoded |
-| Logger | Log de requisições no console |
-| Error Handler | Tratamento global de erros |
+| Middleware           | Descrição                        |
+| -------------------- | -------------------------------- |
+| `cors`               | Permite origens configuradas     |
+| `express.json`       | Parse de JSON com limite de 10mb |
+| `express.urlencoded` | Parse de URL-encoded             |
+| Logger               | Log de requisições no console    |
+| Error Handler        | Tratamento global de erros       |
 
 ## Tratamento de Erros
 
 Classes de erro customizadas em `lib/errors.js`:
 
-| Classe | Status | Código |
-|--------|--------|--------|
-| `AppError` | 500 | `INTERNAL_ERROR` |
-| `NotFoundError` | 404 | `NOT_FOUND` |
-| `ValidationError` | 400 | `VALIDATION_ERROR` |
-| `NotionError` | 500 | `NOTION_ERROR` |
-| `AuthenticationError` | 401 | `AUTHENTICATION_ERROR` |
-| `ForbiddenError` | 403 | `FORBIDDEN` |
+| Classe                | Status | Código                 |
+| --------------------- | ------ | ---------------------- |
+| `AppError`            | 500    | `INTERNAL_ERROR`       |
+| `NotFoundError`       | 404    | `NOT_FOUND`            |
+| `ValidationError`     | 400    | `VALIDATION_ERROR`     |
+| `NotionError`         | 500    | `NOTION_ERROR`         |
+| `AuthenticationError` | 401    | `AUTHENTICATION_ERROR` |
+| `ForbiddenError`      | 403    | `FORBIDDEN`            |
 
 ## Testes
 
@@ -276,6 +276,7 @@ A API é deployada na **Vercel** como serverless function.
 ```
 
 **vercel.json**:
+
 ```json
 {
   "version": 2,

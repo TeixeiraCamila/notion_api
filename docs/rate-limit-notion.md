@@ -20,13 +20,14 @@ dois mecanismos complementares:
 
 O SDK `@notionhq/client` (v4.0.2) já possui retry automático configurável:
 
-| Opção | Default | Configurado aqui |
-|---|---|---|
-| `maxRetries` | 2 | **4** |
-| `initialRetryDelayMs` | 1000 | **500** |
-| `maxRetryDelayMs` | 60000 | **30000** |
+| Opção                 | Default | Configurado aqui |
+| --------------------- | ------- | ---------------- |
+| `maxRetries`          | 2       | **4**            |
+| `initialRetryDelayMs` | 1000    | **500**          |
+| `maxRetryDelayMs`     | 60000   | **30000**        |
 
 Comportamento do SDK:
+
 - Retenta `429 rate_limited` em **todos** os métodos.
 - Retenta `500 internal_server_error` e `503 service_unavailable` **apenas** em métodos idempotentes (GET/DELETE).
 - Usa backoff exponencial entre as tentativas.
@@ -44,7 +45,7 @@ client: new Client({
 }),
 ```
 
-**Limitação do retry:** o SDK só age *depois* de receber o 429. Um pico de requests concorrentes
+**Limitação do retry:** o SDK só age _depois_ de receber o 429. Um pico de requests concorrentes
 ainda atinge o Notion de uma vez — 3 passam, os demais falham e dependem do retry. O rate limiter
 (Parte 2) resolve exatamente esse pico, espaçando as chamadas proativamente.
 
@@ -58,17 +59,17 @@ a chamada entra numa fila e aguarda o próximo token.
 
 ### Decisões de design
 
-| Decisão | Valor | Motivo |
-|---|---|---|
-| Chave do bucket | **Por domínio** (`books`, `entertainment`, `users`) | Cada domínio usa uma integração (API key) distinta; o limite de 3 req/s é por integração |
-| Capacidade / refill | **3 tokens / 3 por segundo** | Limite **estrito**: no máximo 3 req/s sustentados, sem tolerância extra de rajada |
-| Mecanismo | Fila FIFO + `setTimeout` | Chamadas excedentes aguardam o refill em vez de falharem |
+| Decisão             | Valor                                               | Motivo                                                                                   |
+| ------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Chave do bucket     | **Por domínio** (`books`, `entertainment`, `users`) | Cada domínio usa uma integração (API key) distinta; o limite de 3 req/s é por integração |
+| Capacidade / refill | **3 tokens / 3 por segundo**                        | Limite **estrito**: no máximo 3 req/s sustentados, sem tolerância extra de rajada        |
+| Mecanismo           | Fila FIFO + `setTimeout`                            | Chamadas excedentes aguardam o refill em vez de falharem                                 |
 
 ### Implementação (`lib/rateLimiter.js`)
 
 ```js
 // Mapa de buckets: cada domínio (books, entertainment, users) tem o seu.
-const buckets = new Map()
+const buckets = new Map();
 
 // Cria um novo bucket de tokens.
 // - maxTokens: capacidade máxima de tokens (rajada permitida)
@@ -80,41 +81,41 @@ function createBucket(maxTokens, refillPerSec) {
     refillPerSec,
     last: Date.now(),
     queue: [], // fila de chamadas aguardando token
-  }
+  };
 }
 
 // Processa a fila do bucket liberando chamadas conforme houver tokens.
 function pump(bucket) {
-  const now = Date.now()
-  const elapsed = (now - bucket.last) / 1000
+  const now = Date.now();
+  const elapsed = (now - bucket.last) / 1000;
 
   // Reabastece tokens proporcionalmente ao tempo decorrido, sem exceder o máximo
-  bucket.tokens = Math.min(bucket.maxTokens, bucket.tokens + elapsed * bucket.refillPerSec)
-  bucket.last = now
+  bucket.tokens = Math.min(bucket.maxTokens, bucket.tokens + elapsed * bucket.refillPerSec);
+  bucket.last = now;
 
   // Executa chamadas enquanto houver token disponível
   while (bucket.tokens >= 1 && bucket.queue.length > 0) {
-    const { fn, resolve, reject } = bucket.queue.shift()
-    bucket.tokens -= 1
-    fn().then(resolve, reject)
+    const { fn, resolve, reject } = bucket.queue.shift();
+    bucket.tokens -= 1;
+    fn().then(resolve, reject);
   }
 
   // Se ainda há chamadas na fila, agenda o próximo pump no tempo necessário
   // para repor o token que falta (1 token / taxa = intervalo entre chamadas)
   if (bucket.queue.length > 0) {
-    const waitMs = Math.max(0, ((1 - bucket.tokens) / bucket.refillPerSec) * 1000)
-    setTimeout(() => pump(bucket), waitMs)
+    const waitMs = Math.max(0, ((1 - bucket.tokens) / bucket.refillPerSec) * 1000);
+    setTimeout(() => pump(bucket), waitMs);
   }
 }
 
 // Enfileira uma chamada ao Notion respeitando o limite de 3 req/s do domínio.
 export function withRateLimit(domain, fn) {
   return new Promise((resolve, reject) => {
-    if (!buckets.has(domain)) buckets.set(domain, createBucket(3, 3))
-    const bucket = buckets.get(domain)
-    bucket.queue.push({ fn, resolve, reject })
-    pump(bucket)
-  })
+    if (!buckets.has(domain)) buckets.set(domain, createBucket(3, 3));
+    const bucket = buckets.get(domain);
+    bucket.queue.push({ fn, resolve, reject });
+    pump(bucket);
+  });
 }
 ```
 
@@ -133,10 +134,10 @@ O `client.js` expõe o helper `limitedClientCall`, usado pelos services para emb
 // Embrulha uma chamada ao Notion com o rate limiter do domínio.
 // O limiter espaça as chamadas para respeitar o limite de 3 req/s do Notion.
 function limitedClientCall(domain, fn) {
-  return withRateLimit(domain, fn)
+  return withRateLimit(domain, fn);
 }
 
-export { getClient, getUserClient, clearCache, getCache, limitedClientCall }
+export { getClient, getUserClient, clearCache, getCache, limitedClientCall };
 ```
 
 ## Pontos de aplicação (call sites envolvidos)
@@ -144,43 +145,44 @@ export { getClient, getUserClient, clearCache, getCache, limitedClientCall }
 Todos os 19 call sites das chamadas ao Notion foram envolvidos com `limitedClientCall`:
 
 ### `lib/domains/books/service.js` (10)
-| Função | Chamada envolvida |
-|---|---|
-| `listBooks` | `notion.databases.query` |
-| `fetchBookById` | `notion.pages.retrieve` |
-| `fetchAllBooks` (loop) | `notion.databases.query` |
-| `createBook` | `notion.pages.create` |
-| `updateBook` | `notion.pages.update` |
-| `deleteBook` | `notion.pages.update` (archive) |
-| `appendPageContent` | `notion.blocks.children.append` |
-| `updatePageContent` (loop) | `notion.blocks.children.list` |
-| `updatePageContent` (loop) | `notion.blocks.delete` |
-| `getOptions` | `notion.databases.retrieve` |
+
+| Função                     | Chamada envolvida               |
+| -------------------------- | ------------------------------- |
+| `listBooks`                | `notion.databases.query`        |
+| `fetchBookById`            | `notion.pages.retrieve`         |
+| `fetchAllBooks` (loop)     | `notion.databases.query`        |
+| `createBook`               | `notion.pages.create`           |
+| `updateBook`               | `notion.pages.update`           |
+| `deleteBook`               | `notion.pages.update` (archive) |
+| `appendPageContent`        | `notion.blocks.children.append` |
+| `updatePageContent` (loop) | `notion.blocks.children.list`   |
+| `updatePageContent` (loop) | `notion.blocks.delete`          |
+| `getOptions`               | `notion.databases.retrieve`     |
 
 ### `lib/domains/entertainment/service.js` (7)
-| Função | Chamada envolvida |
-|---|---|
-| `listEntertainment` | `notion.databases.query` |
-| `fetchEntertainmentById` | `notion.pages.retrieve` |
-| `fetchAllEntertainment` (loop) | `notion.databases.query` |
-| `createEntertainment` | `notion.pages.create` |
-| `updateEntertainment` | `notion.pages.update` |
-| `deleteEntertainment` | `notion.pages.update` (archive) |
-| `getOptions` | `notion.databases.retrieve` |
+
+| Função                         | Chamada envolvida               |
+| ------------------------------ | ------------------------------- |
+| `listEntertainment`            | `notion.databases.query`        |
+| `fetchEntertainmentById`       | `notion.pages.retrieve`         |
+| `fetchAllEntertainment` (loop) | `notion.databases.query`        |
+| `createEntertainment`          | `notion.pages.create`           |
+| `updateEntertainment`          | `notion.pages.update`           |
+| `deleteEntertainment`          | `notion.pages.update` (archive) |
+| `getOptions`                   | `notion.databases.retrieve`     |
 
 ### `lib/domains/shared/users.js` (2)
-| Função | Chamada envolvida |
-|---|---|
-| `GET /api/users` | `notion.users.list` |
+
+| Função               | Chamada envolvida       |
+| -------------------- | ----------------------- |
+| `GET /api/users`     | `notion.users.list`     |
 | `GET /api/users/:id` | `notion.users.retrieve` |
 
 ### Exemplo (books/service.js)
 
 ```js
 // Passa a consulta pelo rate limiter para respeitar o limite de 3 req/s do Notion
-const response = await limitedClientCall("books", () =>
-  notion.databases.query(queryOptions),
-);
+const response = await limitedClientCall('books', () => notion.databases.query(queryOptions));
 ```
 
 ### Domínio dos usuários (users.js)
@@ -190,9 +192,9 @@ O helper `getUsersDomain()` replica essa ordem para escolher o mesmo bucket do r
 
 ```js
 function getUsersDomain() {
-  if (getClient('books')) return 'books'
-  if (getClient('entertainment')) return 'entertainment'
-  return null
+  if (getClient('books')) return 'books';
+  if (getClient('entertainment')) return 'entertainment';
+  return null;
 }
 ```
 
