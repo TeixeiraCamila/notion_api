@@ -14,6 +14,7 @@ const __dirname = path.dirname(__filename);
 
 import { getClient } from "./lib/client.js";
 import { getDomainsInfo } from "./lib/domains/index.js";
+import { errorHandler } from "./lib/errors.js";
 
 // Inicializa aplicação Express
 const app = express();
@@ -128,20 +129,9 @@ app.use((req, res) => {
   });
 });
 
-// Middleware global de erro: padroniza resposta JSON com status code e stack em dev
-app.use((err, req, res, next) => {
-  console.error("💥 Erro capturado:", err.message);
-  const statusCode = err.statusCode || err.status || 500;
-  const response = {
-    error: err.name || "Erro interno",
-    message: err.message || "Erro interno do servidor",
-    code: err.code,
-  };
-  if (NODE_ENV === "development" && err.stack) {
-    response.stack = err.stack;
-  }
-  res.status(statusCode).json(response);
-});
+// Middleware global de erro: padroniza resposta JSON com status code e stack em dev.
+// Usa o errorHandler compartilhado de lib/errors.js (itens 6/9/10).
+app.use(errorHandler);
 
 // Detecta ambiente Vercel para evitar listen() em serverless
 const isVercel = process.env.VERCEL === "1";
