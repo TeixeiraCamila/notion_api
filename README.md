@@ -17,6 +17,7 @@ REST API unificada que utiliza o Notion como CMS (headless CMS) para gerenciar l
 - Paginação cursor-based
 - Busca por título e filtro por status
 - Cache inteligente com invalidação automática
+- Rate limit e retry com backoff para a API do Notion
 - Opções dinâmicas via schema do Notion
 - Estatísticas computadas para livros
 - Sistema de health check
@@ -39,8 +40,7 @@ server.js
         │   ├── controller.js   # Handlers com validação
         │   ├── service.js      # Lógica de negócio + cache
         │   ├── schema.js       # Schemas Zod
-        │   ├── mappers.js      # Mapeamento Notion ↔ API
-        │   └── index.js        # Barrel + basePath
+        │   └── mappers.js      # Mapeamento Notion ↔ API
         ├── entertainment/      # Domínio de entretenimento
         │   └── ...             # Mesma estrutura de books
         └── shared/
@@ -64,15 +64,13 @@ Cada domínio implementa o padrão **Router → Controller → Service → Mappe
 │       │   ├── controller.js
 │       │   ├── service.js
 │       │   ├── schema.js
-│       │   ├── mappers.js
-│       │   └── index.js
+│       │   └── mappers.js
 │       ├── entertainment/ # CRUD de entretenimento
 │       │   ├── routes.js
 │       │   ├── controller.js
 │       │   ├── service.js
 │       │   ├── schema.js
-│       │   ├── mappers.js
-│       │   └── index.js
+│       │   └── mappers.js
 │       └── shared/
 │           └── users.js   # Consulta de usuários Notion
 ├── .env.example           # Template de variáveis de ambiente
@@ -104,8 +102,8 @@ NOTION_BOOKS_DATABASE_ID=...
 NOTION_ENTERTAINMENT_API_KEY=secret_...
 NOTION_ENTERTAINMENT_DATABASE_ID=...
 
-# Origem adicional para CORS
-FRONTEND_URL=
+# Origens adicionais para CORS (separadas por vírgula)
+CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 ```
 
 > Domínios sem credenciais são ignorados automaticamente.
@@ -255,6 +253,7 @@ Classes de erro customizadas em `lib/errors.js`:
 | `NotionError`         | 500    | `NOTION_ERROR`         |
 | `AuthenticationError` | 401    | `AUTHENTICATION_ERROR` |
 | `ForbiddenError`      | 403    | `FORBIDDEN`            |
+| `RateLimitError`      | 429    | `RATE_LIMITED`         |
 
 ## Testes
 
@@ -293,7 +292,6 @@ A API é deployada na **Vercel** como serverless function.
 
 - [ ] Testes automatizados (unitários e integração)
 - [ ] Documentação OpenAPI/Swagger
-- [ ] Rate limiting
 - [ ] Paginação por page/number além de cursor
 - [ ] Upload de imagens para CDN
 - [ ] Cache distribuído (Redis)
