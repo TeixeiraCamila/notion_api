@@ -32,19 +32,22 @@ O projeto segue uma arquitetura de **domínios independentes**. Cada domínio (b
 server.js
 └── lib/
     ├── client.js       # Singleton do cliente Notion + cache global
+    ├── rateLimiter.js  # Token bucket por domínio (3 req/s)
     ├── errors.js       # Classes de erro padronizadas
     └── domains/
-        ├── index.js    # Registro e ativação de domínios
-        ├── books/      # Domínio de livros
-        │   ├── routes.js       # Definição de rotas
-        │   ├── controller.js   # Handlers com validação
-        │   ├── service.js      # Lógica de negócio + cache
-        │   ├── schema.js       # Schemas Zod
-        │   └── mappers.js      # Mapeamento Notion ↔ API
-        ├── entertainment/      # Domínio de entretenimento
-        │   └── ...             # Mesma estrutura de books
+        ├── factory.js        # Factory genérica (service + controller + routes)
+        ├── index.js          # Registro de domínios
+        ├── books/            # Domínio de livros
+        │   ├── routes.js     # Rotas (factory + /stats)
+        │   ├── controller.js # Handlers (factory + getStats)
+        │   ├── service.js    # CRUD (factory + extensões)
+        │   ├── schema.js     # Schemas Zod
+        │   └── mappers.js    # Mapeamento Notion ↔ API
+        ├── entertainment/    # Domínio de entretenimento
+        │   └── ...           # Mesma estrutura (100% via factory)
         └── shared/
-            └── users.js        # Domínio compartilhado de usuários
+            ├── validation.js # formatZodError centralizado
+            └── users.js      # Domínio compartilhado de usuários
 ```
 
 Cada domínio implementa o padrão **Router → Controller → Service → Mapper**, com validação via Zod na camada de controller.
@@ -55,10 +58,12 @@ Cada domínio implementa o padrão **Router → Controller → Service → Mappe
 /
 ├── server.js              # Entry point + middlewares globais
 ├── lib/
-│   ├── client.js          # Cliente Notion + cache
-│   ├── errors.js          # Classes de erro customizadas
+│   ├── client.js          # Cliente Notion + cache + rate limit call
+│   ├── rateLimiter.js     # Token bucket por domínio
+│   ├── errors.js          # Hierarquia de erros + errorHandler
 │   └── domains/
-│       ├── index.js       # Gerenciador de domínios
+│       ├── factory.js     # Factory genérica de domínios
+│       ├── index.js       # Registro de domínios
 │       ├── books/         # CRUD de livros
 │       │   ├── routes.js
 │       │   ├── controller.js
@@ -66,13 +71,10 @@ Cada domínio implementa o padrão **Router → Controller → Service → Mappe
 │       │   ├── schema.js
 │       │   └── mappers.js
 │       ├── entertainment/ # CRUD de entretenimento
-│       │   ├── routes.js
-│       │   ├── controller.js
-│       │   ├── service.js
-│       │   ├── schema.js
-│       │   └── mappers.js
+│       │   └── ...        # Mesma estrutura (100% via factory)
 │       └── shared/
-│           └── users.js   # Consulta de usuários Notion
+│           ├── validation.js # formatZodError centralizado
+│           └── users.js      # Consulta de usuários Notion
 ├── .env.example           # Template de variáveis de ambiente
 ├── package.json
 ├── vercel.json            # Configuração de deploy
@@ -120,19 +122,16 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 
 ### Books `/api/books`
 
-| Método | Rota           | Descrição                                    |
-| ------ | -------------- | -------------------------------------------- |
-| GET    | `/`            | Listar livros (paginado, com busca e filtro) |
-| GET    | `/all`         | Todos os livros (paginação automática)       |
-| GET    | `/options`     | Opções disponíveis (status, gêneros, etc)    |
-| GET    | `/stats`       | Estatísticas computadas                      |
-| GET    | `/:id`         | Detalhe de um livro                          |
-| GET    | `/:id/content` | Conteúdo do livro                            |
-| POST   | `/`            | Criar novo livro                             |
-| POST   | `/:id/content` | Adicionar conteúdo ao livro                  |
-| PATCH  | `/:id`         | Atualizar livro                              |
-| PATCH  | `/:id/content` | Substituir conteúdo do livro                 |
-| DELETE | `/:id`         | Arquivar livro                               |
+| Método | Rota       | Descrição                                    |
+| ------ | ---------- | -------------------------------------------- |
+| GET    | `/`        | Listar livros (paginado, com busca e filtro) |
+| GET    | `/all`     | Todos os livros (paginação automática)       |
+| GET    | `/options` | Opções disponíveis (status, gêneros, etc)    |
+| GET    | `/stats`   | Estatísticas computadas                      |
+| GET    | `/:id`     | Detalhe de um livro                          |
+| POST   | `/`        | Criar novo livro                             |
+| PATCH  | `/:id`     | Atualizar livro                              |
+| DELETE | `/:id`     | Arquivar livro                               |
 
 ### Entertainment `/api/entertainment`
 
@@ -291,7 +290,8 @@ A API é deployada na **Vercel** como serverless function.
 ## Melhorias Futuras
 
 - [ ] Testes automatizados (unitários e integração)
-- [ ] Documentação OpenAPI/Swagger
+- [x] Documentação de API → `docs/api-reference.md`
+- [x] Guia de arquitetura → `docs/architecture.md`
 - [ ] Paginação por page/number além de cursor
 - [ ] Upload de imagens para CDN
 - [ ] Cache distribuído (Redis)
