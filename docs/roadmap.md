@@ -15,12 +15,12 @@ Guia passo a passo para criar uma API REST que usa o **Notion como headless CMS*
 
 ### Limitações que o projeto resolve (e você deve conhecer)
 
-| Limite | Impacto | Solução aqui |
-|---|---|---|
-| ~3 req/s por integração | 429 em picos | Token bucket por domínio + retry com backoff |
-| Sem hard delete | dados somem? | Arquiva a página (`archived: true`) |
-| Paginação cursor-based | listas grandes | `start_cursor` / `has_more` |
-| Cache não persiste em serverless | cold start vazio | Cache em memória documentado como "quente" |
+| Limite                           | Impacto          | Solução aqui                                 |
+| -------------------------------- | ---------------- | -------------------------------------------- |
+| ~3 req/s por integração          | 429 em picos     | Token bucket por domínio + retry com backoff |
+| Sem hard delete                  | dados somem?     | Arquiva a página (`archived: true`)          |
+| Paginação cursor-based           | listas grandes   | `start_cursor` / `has_more`                  |
+| Cache não persiste em serverless | cold start vazio | Cache em memória documentado como "quente"   |
 
 ---
 
@@ -28,22 +28,22 @@ Guia passo a passo para criar uma API REST que usa o **Notion como headless CMS*
 
 ### Runtime (`dependencies`)
 
-| Pacote | Versão | Para que |
-|---|---|---|
-| `express` | ^5 | Servidor HTTP, roteamento, middlewares |
-| `@notionhq/client` | ^4 | SDK oficial do Notion (retry embutido) |
-| `node-cache` | ^5 | Cache em memória com TTL |
-| `zod` | ^4 | Validação de entrada (query, params, body) |
-| `cors` | ^2 | Controle de acesso cross-origin |
-| `dotenv` | ^17 | Carregar variáveis de ambiente do `.env` |
+| Pacote             | Versão | Para que                                   |
+| ------------------ | ------ | ------------------------------------------ |
+| `express`          | ^5     | Servidor HTTP, roteamento, middlewares     |
+| `@notionhq/client` | ^4     | SDK oficial do Notion (retry embutido)     |
+| `node-cache`       | ^5     | Cache em memória com TTL                   |
+| `zod`              | ^4     | Validação de entrada (query, params, body) |
+| `cors`             | ^2     | Controle de acesso cross-origin            |
+| `dotenv`           | ^17    | Carregar variáveis de ambiente do `.env`   |
 
 ### Dev (`devDependencies`) — itens 16/15 do otimizacoes.md
 
-| Pacote | Para que |
-|---|---|
-| `eslint` + `@eslint/js` + `globals` | Lint (flat config) |
+| Pacote                                | Para que                             |
+| ------------------------------------- | ------------------------------------ |
+| `eslint` + `@eslint/js` + `globals`   | Lint (flat config)                   |
 | `prettier` + `eslint-config-prettier` | Formatação (rodada separada do lint) |
-| `vitest` + `supertest` (futuro) | Testes de services/controllers |
+| `vitest` + `supertest` (futuro)       | Testes de services/controllers       |
 
 ### Documentação oficial de referência
 
@@ -118,6 +118,7 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 ### Passo 3 — `lib/client.js` (cliente + cache global)
 
 Responsabilidades:
+
 1. **Singleton do cliente Notion por domínio** (`getClient(domain)`) — lê `NOTION_{DOMINIO}_API_KEY`, cria o `Client` uma única vez.
 2. **Retry configurado no SDK** — o `@notionhq/client` já tenta de novo em 429 (e em 500/503 em GET/DELETE). Aqui ajustamos para `maxRetries: 4, initialRetryDelayMs: 500, maxRetryDelayMs: 30000`.
 3. **Cache global** (`node-cache`, TTL 300s = 5min) — `getCache()` e `clearCache(prefix)`.
@@ -125,9 +126,9 @@ Responsabilidades:
 
 ```js
 function getClient(domain) {
-  const apiKey = process.env[`NOTION_${domain.toUpperCase()}_API_KEY`]
-  const dbId   = process.env[`NOTION_${domain.toUpperCase()}_DATABASE_ID`]
-  if (!apiKey || !dbId) return null          // domínio "desligado"
+  const apiKey = process.env[`NOTION_${domain.toUpperCase()}_API_KEY`];
+  const dbId = process.env[`NOTION_${domain.toUpperCase()}_DATABASE_ID`];
+  if (!apiKey || !dbId) return null; // domínio "desligado"
   // ... cria Client com retry e guarda em clients[domain]
 }
 ```
@@ -155,7 +156,7 @@ export function withRateLimit(domain, fn) {
 - **`errorHandler(err, req, res, next)`** — middleware final que serializa tudo em JSON padronizado (`{ error, message, code }`).
 
 ```js
-throw mapNotionError(error, "Livro")  // vira NotFoundError → 404 {"code":"NOT_FOUND"}
+throw mapNotionError(error, 'Livro'); // vira NotFoundError → 404 {"code":"NOT_FOUND"}
 ```
 
 - **Por quê?** Nunca faça `throw new Error(error.message)` nos services — isso **descarta `code`/`status`** e quebra o 404. O Express 5 captura promises rejeitadas e entrega ao `errorHandler` automaticamente (controllers ficam sem try/catch).
@@ -165,8 +166,10 @@ throw mapNotionError(error, "Livro")  // vira NotFoundError → 404 {"code":"NOT
 ```js
 const domains = [
   { name: 'books', requiredEnvVars: ['NOTION_BOOKS_API_KEY', 'NOTION_BOOKS_DATABASE_ID'] },
-]
-export function getDomainsInfo() { /* lista nome + ativo */ }
+];
+export function getDomainsInfo() {
+  /* lista nome + ativo */
+}
 ```
 
 - **Por quê?** Centraliza quais domínios existem e o que precisam para ativar. O `server.js` usa `getDomainsInfo()` no `/` (root) e decide o que registrar.
@@ -176,48 +179,61 @@ export function getDomainsInfo() { /* lista nome + ativo */ }
 Padrão **Router → Controller → Service → Mapper**, com validação Zod no controller.
 
 **`mappers.js`** — conversão Notion ↔ JSON da API.
+
 ```js
-export function mapPageToBook(page) { /* page.properties → { id, name, status, ... } */ }
+export function mapPageToBook(page) {
+  /* page.properties → { id, name, status, ... } */
+}
 ```
-*Por quê?* Isola a estrutura do Notion; se o database mudar, muda só aqui.
+
+_Por quê?_ Isola a estrutura do Notion; se o database mudar, muda só aqui.
 
 **`schema.js`** — validações Zod (create/update/query/params).
+
 ```js
 export const createBookSchema = z.object({ name: z.string().min(1), ... })
 export function formatZodError(error) { /* z → { field: [msg] } */ }
 ```
-*Por quê?* Entrada inválida → 400 com mensagens claras, antes de bater no Notion.
+
+_Por quê?_ Entrada inválida → 400 com mensagens claras, antes de bater no Notion.
 
 **`service.js`** — regra de negócio + cache + rate limit.
+
 ```js
 export async function listBooks(options = {}) {
-  const cacheKey = `books:list_${buildCacheKey(options)}`
-  if (getCache().get(cacheKey)) return getCache().get(cacheKey)
-  const response = await limitedClientCall("books", () => notion.databases.query(queryOptions))
-  getCache().set(cacheKey, result); return result
+  const cacheKey = `books:list_${buildCacheKey(options)}`;
+  if (getCache().get(cacheKey)) return getCache().get(cacheKey);
+  const response = await limitedClientCall('books', () => notion.databases.query(queryOptions));
+  getCache().set(cacheKey, result);
+  return result;
 }
 ```
-*Por quê?* Cada chamada ao Notion passa por `limitedClientCall`. Mutação (create/update/delete) chama `clearCache("books")`. Erro → `throw mapNotionError(error, "Livro")`.
+
+_Por quê?_ Cada chamada ao Notion passa por `limitedClientCall`. Mutação (create/update/delete) chama `clearCache("books")`. Erro → `throw mapNotionError(error, "Livro")`.
 
 **`controller.js`** — recebe request, valida, chama service, responde.
+
 ```js
 export async function getBook(req, res) {
-  const validation = bookIdParamSchema.safeParse(req.params)
-  if (!validation.success) return res.status(400).json(formatZodError(validation.error))
-  res.json(await bookService.fetchBookById(validation.data.id))
+  const validation = bookIdParamSchema.safeParse(req.params);
+  if (!validation.success) return res.status(400).json(formatZodError(validation.error));
+  res.json(await bookService.fetchBookById(validation.data.id));
 }
 ```
-*Por quê?* **Sem try/catch** — o Express 5 repassa a rejeição ao `errorHandler` global.
+
+_Por quê?_ **Sem try/catch** — o Express 5 repassa a rejeição ao `errorHandler` global.
 
 **`routes.js`** — mapeia método + path → controller.
+
 ```js
-router.get('/all', controller.fetchAllBooks)
-router.patch('/:id/content', controller.updatePageContent)
+router.get('/all', controller.fetchAllBooks);
+router.patch('/:id/content', controller.updatePageContent);
 ```
 
 ### Passo 8 — `server.js` (app Express)
 
 Ordem dos middlewares importa:
+
 1. `cors` (bloqueia origens não autorizadas com **403**)
 2. logger de requisições (apenas dev, idealmente)
 3. `express.json` / `express.urlencoded` (limite 10mb)
@@ -228,10 +244,10 @@ Ordem dos middlewares importa:
 
 ```js
 // Registra rotas do domínio apenas se configurado no .env
-const booksDomain = getClient("books")
+const booksDomain = getClient('books');
 if (booksDomain) {
-  const booksRouter = (await import("./lib/domains/books/routes.js")).default
-  app.use("/api/books", booksRouter)
+  const booksRouter = (await import('./lib/domains/books/routes.js')).default;
+  app.use('/api/books', booksRouter);
 }
 ```
 
@@ -256,25 +272,25 @@ npm i -D eslint @eslint/js globals prettier eslint-config-prettier
 
 - **Flat config** (`eslint.config.js`): `js.configs.recommended` + globals do Node + `eslint-config-prettier` por último (desliga regras de formato que brigam com o Prettier).
 - **Prettier rodado separado** (recomendado, não via plugin) + scripts `lint`, `lint:fix`, `format`, `format:check`.
-- *Por quê?* Um lint só não vale como formatação; os dois juntos garantem qualidade + consistência sem duplicar trabalho.
+- _Por quê?_ Um lint só não vale como formatação; os dois juntos garantem qualidade + consistência sem duplicar trabalho.
 
 ---
 
 ## 5. Técnicas-chave usadas (resumo)
 
-| Técnica | Onde | Por quê |
-|---|---|---|
-| Singleton de cliente por domínio | `client.js` | 1 conexão/credencial por domínio |
-| Cache em memória com TTL + invalidação por prefixo | `client.js` + services | Menos chamadas ao Notion; invalidação isolada por domínio |
-| Token bucket por domínio | `rateLimiter.js` | Evita 429 proativamente (3 req/s) |
-| Retry com backoff | SDK Notion | Absorve 429/5xx transitórios |
-| Hierarquia de erros + `mapNotionError` | `errors.js` | 404/401/429 reais chegam ao cliente |
-| Controllers sem try/catch | `controller.js` | Express 5 já delega ao error handler |
-| Validação Zod no controller | `schema.js` | 400 claro antes do Notion |
-| Mapeador isolado (mapper) | `mappers.js` | Mudança no Notion toca 1 arquivo |
-| Rotas ativas só com env válida | `server.js` + `domains/index.js` | Domínio opcional por configuração |
-| Soft delete (arquivar) | service de delete | Notion não tem hard delete |
-| Paginação cursor-based | `list*` / `fetchAll` | `has_more` + `start_cursor` |
+| Técnica                                            | Onde                             | Por quê                                                   |
+| -------------------------------------------------- | -------------------------------- | --------------------------------------------------------- |
+| Singleton de cliente por domínio                   | `client.js`                      | 1 conexão/credencial por domínio                          |
+| Cache em memória com TTL + invalidação por prefixo | `client.js` + services           | Menos chamadas ao Notion; invalidação isolada por domínio |
+| Token bucket por domínio                           | `rateLimiter.js`                 | Evita 429 proativamente (3 req/s)                         |
+| Retry com backoff                                  | SDK Notion                       | Absorve 429/5xx transitórios                              |
+| Hierarquia de erros + `mapNotionError`             | `errors.js`                      | 404/401/429 reais chegam ao cliente                       |
+| Controllers sem try/catch                          | `controller.js`                  | Express 5 já delega ao error handler                      |
+| Validação Zod no controller                        | `schema.js`                      | 400 claro antes do Notion                                 |
+| Mapeador isolado (mapper)                          | `mappers.js`                     | Mudança no Notion toca 1 arquivo                          |
+| Rotas ativas só com env válida                     | `server.js` + `domains/index.js` | Domínio opcional por configuração                         |
+| Soft delete (arquivar)                             | service de delete                | Notion não tem hard delete                                |
+| Paginação cursor-based                             | `list*` / `fetchAll`             | `has_more` + `start_cursor`                               |
 
 ---
 

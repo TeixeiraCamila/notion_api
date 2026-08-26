@@ -1,4 +1,3 @@
-// Configuração: carrega variáveis de ambiente do arquivo .env
 import dotenv from 'dotenv';
 dotenv.config();
 
