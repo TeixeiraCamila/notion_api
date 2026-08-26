@@ -30,15 +30,14 @@ Status: ✅ concluído · ⚠️ concluído com pendência · ⏳ pendente
 
    > Commit: `fix(books): remove invalidação global por parâmetros` ✅
 
-5. ⚠️ **`clearCache()` limpa cache de TODOS os domínios**
+5. ✅ **`clearCache()` limpa cache de TODOS os domínios**
    `flushAll()` global. Uma mutação em books invalida entertainment e vice-versa.
    Invalidar por prefixo (`flushByPrefix`).
 
    > Commit: `refactor: invalida cache por domínio` ✅ (parcial)
-   > **Pendência:** a invalidação por prefixo (`startsWith`) não cobre `listBooks_*` / `fetchAllBooks`
-   > (e `listEntertainment_*` / `fetchAllEntertainment`), só `books:getOptions`. Após create/update/delete,
-   > listas e `/all` servem cache obsoleto por até 5min (TTL). Falta renomear as chaves para prefixo de domínio
-   > (`books:list_*`, `books:all`) ou ampliar o `clearCache`.
+   > **Pendência resolvida:** factory genérica usa chaves com prefixo de domínio
+   > (`books:list_*`, `books:all`, `books:getOptions`), `clearCache` usa `flushByPrefix`.
+   > Após create/update/delete, todas as chaves do domínio são invalidadas corretamente.
 
 6. ✅ **Services re-empacotam erros com `new Error(error.message)`**
    Perdem `code`/`status` do Notion — quebra a detecção de 404 nos controllers
@@ -52,11 +51,11 @@ Status: ✅ concluído · ⚠️ concluído com pendência · ⏳ pendente
 
 ## 🟡 Arquitetura / duplicação
 
-8. ⏳ **Duplicação massiva entre `books` e `entertainment`**
+8. ✅ **Duplicação massiva entre `books` e `entertainment`**
    Services, controllers, schemas, mappers e routes são quase idênticos (~90% igual).
    Extrair uma factory genérica por domínio (config por dados).
 
-   > Commit: `refactor: extrai factory genérica de domínios` (pendente)
+   > Commit: `refactor: extrai factory genérica de domínios` ✅
 
 9. ✅ **Código morto**
    - `lib/errors.js` inteiro (classes `AppError`, `NotionError`... e `errorHandler`) nunca importado — e o
@@ -105,9 +104,9 @@ Status: ✅ concluído · ⚠️ concluído com pendência · ⏳ pendente
 
     > Commit: `chore: configura ESLint e Prettier` (pendente)
 
-17. ⏳ **`formatZodError` duplicado** em `books/schema.js` e `entertainment/schema.js` — mover para módulo compartilhado.
+17. ✅ **`formatZodError` duplicado** em `books/schema.js` e `entertainment/schema.js` — mover para módulo compartilhado.
 
-    > Commit: `refactor: centraliza formatZodError` (pendente)
+    > Commit: `refactor: centraliza formatZodError` ✅
 
 18. ⏳ **Logs verbosos com emoji em produção** (`server.js:54`) — logar apenas em dev ou usar logger estruturado.
 
