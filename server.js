@@ -22,21 +22,22 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
-// Origens permitidas no CORS — inclui localhost, frontends em produção e env var
+// Origens permitidas no CORS — domínios de produção e env var
 const allowedOrigins = [
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:3000',
   'https://book-journal-chi.vercel.app',
   'https://no-sleep-land.vercel.app',
   'https://dashboard-journal.vercel.app',
   ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',') : []),
 ].filter(Boolean);
 
+// Permite qualquer porta em localhost/127.0.0.1 (dev) sem listar todas
+const isLocalOrigin = (origin) =>
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+
 // Middleware CORS: valida origem da requisição, bloqueia domínios não autorizados
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || isLocalOrigin(origin) || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
       console.warn('⚠️ CORS bloqueado para origem:', origin);
