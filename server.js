@@ -116,6 +116,13 @@ if (booksDomain || entertainmentDomain) {
   console.log('🔗 Rotas [/api/users] registradas');
 }
 
+// Registra rotas de autenticação se AUTH_ACCESS_CODE + AUTH_JWT_SECRET estiverem no .env
+if (process.env.AUTH_ACCESS_CODE && process.env.AUTH_JWT_SECRET) {
+  const authRouter = (await import('./lib/domains/auth/routes.js')).default;
+  app.use('/api/auth', authRouter);
+  console.log('🔗 Rotas [/api/auth] registradas');
+}
+
 // Middleware 404: captura rotas inexistentes e retorna lista de rotas disponíveis
 app.use((req, res) => {
   console.warn('⚠️ Rota não encontrada:', req.originalUrl);

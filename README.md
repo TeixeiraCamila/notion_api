@@ -1,262 +1,298 @@
 # Notion API
 
-REST API unificada que utiliza o Notion como CMS (headless CMS) para gerenciar livros (_Books_) e entretenimento (_Entertainment_). Cada domínio opera de forma independente com suas próprias credenciais e banco de dados no Notion.
+Unified REST API that uses Notion as a headless CMS to manage books and entertainment. Each domain runs independently with its own credentials and Notion database.
 
-## Tecnologias
+## Tech Stack
 
-- **Express 5** — Framework web
-- **@notionhq/client** — Cliente oficial da API do Notion
-- **NodeCache** — Cache em memória com TTL
-- **Zod** — Validação de schemas de entrada
-- **CORS** — Controle de acesso cross-origin
-- **dotenv** — Gerenciamento de variáveis de ambiente
+- **Express 5** — Web framework
+- **@notionhq/client** — Official Notion API client
+- **NodeCache** — In-memory cache with TTL
+- **Zod** — Input schema validation
+- **CORS** — Cross-origin access control
+- **dotenv** — Environment variable management
 
-## Funcionalidades
+## Features
 
-- CRUD completo para Books e Entertainment
-- Paginação cursor-based
-- Busca por título e filtro por status
-- Cache inteligente com invalidação automática
-- Rate limit e retry com backoff para a API do Notion
-- Opções dinâmicas via schema do Notion
-- Estatísticas computadas para livros
-- Sistema de health check
-- Arquitetura de domínios desacoplados
-- Autenticação via `X-User-Id` header
+- Full CRUD for Books and Entertainment
+- Cursor-based pagination
+- Search by title and filter by status
+- Smart caching with automatic invalidation
+- Rate limiting and retry with backoff for the Notion API
+- Dynamic options from the Notion schema
+- Computed statistics for books
+- Health check endpoint
+- Decoupled domain architecture
+- Access-code authentication with JWT sessions
 
-## Arquitetura
+## Architecture
 
-O projeto segue uma arquitetura de **domínios independentes**. Cada domínio (books, entertainment) possui sua própria configuração do Notion e expõe suas rotas apenas se as variáveis de ambiente correspondentes estiverem definidas.
+The project follows a **decoupled domain** architecture. Each domain (books, entertainment) has its own Notion configuration and only exposes its routes when the matching environment variables are set.
 
 ```
 server.js
 └── lib/
-    ├── client.js       # Singleton do cliente Notion + cache global
-    ├── rateLimiter.js  # Token bucket por domínio (3 req/s)
-    ├── errors.js       # Classes de erro padronizadas
+    ├── client.js       # Notion client singleton + global cache
+    ├── rateLimiter.js  # Token bucket per domain (3 req/s)
+    ├── errors.js       # Standardized error classes
     └── domains/
-        ├── factory.js        # Factory genérica (service + controller + routes)
-        ├── index.js          # Registro de domínios
-        ├── books/            # Domínio de livros
-        │   ├── routes.js     # Rotas (factory + /stats)
+        ├── factory.js        # Generic factory (service + controller + routes)
+        ├── index.js          # Domain registry
+        ├── books/            # Books domain
+        │   ├── routes.js     # Routes (factory + /stats)
         │   ├── controller.js # Handlers (factory + getStats)
-        │   ├── service.js    # CRUD (factory + extensões)
-        │   ├── schema.js     # Schemas Zod
-        │   └── mappers.js    # Mapeamento Notion ↔ API
-        ├── entertainment/    # Domínio de entretenimento
-        │   └── ...           # Mesma estrutura (100% via factory)
+        │   ├── service.js    # CRUD (factory + extensions)
+        │   ├── schema.js     # Zod schemas
+        │   └── mappers.js    # Notion ↔ API mapping
+        ├── entertainment/    # Entertainment domain
+        │   └── ...           # Same structure (100% via factory)
+        ├── auth/             # Auth domain (login + session)
+        │   ├── routes.js     # POST /login, GET /me
+        │   ├── controller.js # Handlers
+        │   ├── service.js    # Credential check
+        │   ├── schema.js     # Login Zod schema
+        │   ├── middleware.js # requireAuth (Bearer token)
+        │   └── token.js      # JWT sign/verify (HMAC)
         └── shared/
-            ├── validation.js # formatZodError centralizado
-            └── users.js      # Domínio compartilhado de usuários
+            ├── validation.js # Centralized formatZodError
+            └── users.js      # Shared users domain
 ```
 
-Cada domínio implementa o padrão **Router → Controller → Service → Mapper**, com validação via Zod na camada de controller.
+Each domain follows **Router → Controller → Service → Mapper**, with Zod validation at the controller layer. See `docs/architecture.md`.
 
-## Estrutura de Pastas
+## Folder Structure
 
 ```
 /
-├── server.js              # Entry point + middlewares globais
+├── server.js              # Entry point + global middlewares
 ├── lib/
-│   ├── client.js          # Cliente Notion + cache + rate limit call
-│   ├── rateLimiter.js     # Token bucket por domínio
-│   ├── errors.js          # Hierarquia de erros + errorHandler
+│   ├── client.js          # Notion client + cache + rate limited call
+│   ├── rateLimiter.js     # Token bucket per domain
+│   ├── errors.js          # Error hierarchy + errorHandler
 │   └── domains/
-│       ├── factory.js     # Factory genérica de domínios
-│       ├── index.js       # Registro de domínios
-│       ├── books/         # CRUD de livros
+│       ├── factory.js     # Generic domain factory
+│       ├── index.js       # Domain registry
+│       ├── books/         # Books CRUD
 │       │   ├── routes.js
 │       │   ├── controller.js
 │       │   ├── service.js
 │       │   ├── schema.js
 │       │   └── mappers.js
-│       ├── entertainment/ # CRUD de entretenimento
-│       │   └── ...        # Mesma estrutura (100% via factory)
+│       ├── entertainment/ # Entertainment CRUD
+│       │   └── ...        # Same structure (100% via factory)
+│       ├── auth/          # Auth domain (login + JWT session)
+│       │   ├── routes.js
+│       │   ├── controller.js
+│       │   ├── service.js
+│       │   ├── schema.js
+│       │   ├── middleware.js
+│       │   └── token.js
 │       └── shared/
-│           ├── validation.js # formatZodError centralizado
-│           └── users.js      # Consulta de usuários Notion
-├── .env.example           # Template de variáveis de ambiente
+│           ├── validation.js # Centralized formatZodError
+│           └── users.js      # Notion user lookups
+├── .env.example           # Environment variable template
 ├── package.json
-├── vercel.json            # Configuração de deploy
+├── vercel.json            # Deploy configuration
 └── README.md
 ```
 
-## Instalação
+## Installation
 
 ```bash
 npm install
 cp .env.example .env
-# Edite .env com suas credenciais do Notion
+# Edit .env with your Notion credentials
 npm run dev
 ```
 
-## Variáveis de Ambiente
+## Environment Variables
 
 ```env
 NODE_ENV=development
 PORT=3000
 
-# Credenciais do banco Books (opcional)
+# Books database credentials (optional)
 NOTION_BOOKS_API_KEY=secret_...
 NOTION_BOOKS_DATABASE_ID=...
 
-# Credenciais do banco Entertainment (opcional)
+# Entertainment database credentials (optional)
 NOTION_ENTERTAINMENT_API_KEY=secret_...
 NOTION_ENTERTAINMENT_DATABASE_ID=...
 
-# Origens adicionais para CORS (separadas por vírgula)
+# Auth (enables POST /api/auth/login and protects write routes)
+AUTH_ACCESS_CODE=your-secret-code
+AUTH_JWT_SECRET=long-random-key
+
+# Additional CORS origins (comma separated)
 CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 ```
 
-> Domínios sem credenciais são ignorados automaticamente.
+> Domains without credentials are skipped automatically.
 
 ## Scripts
 
-| Comando                | Descrição                                       |
-| ---------------------- | ----------------------------------------------- |
-| `npm run dev`          | Inicia servidor com hot-reload (`node --watch`) |
-| `npm start`            | Inicia servidor em produção                     |
-| `npm run vercel-build` | Build para deploy na Vercel                     |
+| Command | Description |
+|---|---|
+| `npm run dev` | Starts server with hot reload (`node --watch`) |
+| `npm start` | Starts server in production mode |
+| `npm run vercel-build` | Build for Vercel deploy |
+| `npm run lint` / `lint:fix` | ESLint |
+| `npm run format` / `format:check` | Prettier |
 
-## Rotas
+## Routes
 
 ### Books `/api/books`
 
-| Método | Rota       | Descrição                                    |
-| ------ | ---------- | -------------------------------------------- |
-| GET    | `/`        | Listar livros (paginado, com busca e filtro) |
-| GET    | `/all`     | Todos os livros (paginação automática)       |
-| GET    | `/options` | Opções disponíveis (status, gêneros, etc)    |
-| GET    | `/stats`   | Estatísticas computadas                      |
-| GET    | `/:id`     | Detalhe de um livro                          |
-| POST   | `/`        | Criar novo livro                             |
-| PATCH  | `/:id`     | Atualizar livro                              |
-| DELETE | `/:id`     | Arquivar livro                               |
+| Method | Route | Description |
+|---|---|---|
+| GET | `/` | List books (paginated, search and filter) |
+| GET | `/all` | All books (automatic pagination) |
+| GET | `/options` | Available options (status, genres, etc.) |
+| GET | `/stats` | Computed statistics |
+| GET | `/:id` | Book details |
+| POST | `/` | Create book (requires auth) |
+| PATCH | `/:id` | Update book (requires auth) |
+| DELETE | `/:id` | Archive book (requires auth) |
 
 ### Entertainment `/api/entertainment`
 
-| Método | Rota       | Descrição               |
-| ------ | ---------- | ----------------------- |
-| GET    | `/`        | Listar itens (paginado) |
-| GET    | `/all`     | Todos os itens          |
-| GET    | `/options` | Opções do banco         |
-| GET    | `/:id`     | Detalhe do item         |
-| POST   | `/`        | Criar novo item         |
-| PATCH  | `/:id`     | Atualizar item          |
-| DELETE | `/:id`     | Arquivar item           |
+| Method | Route | Description |
+|---|---|---|
+| GET | `/` | List items (paginated) |
+| GET | `/all` | All items |
+| GET | `/options` | Database options |
+| GET | `/:id` | Item details |
+| POST | `/` | Create item |
+| PATCH | `/:id` | Update item |
+| DELETE | `/:id` | Archive item |
+
+### Auth `/api/auth`
+
+| Method | Route | Description |
+|---|---|---|
+| POST | `/login` | Sign in with email/name + access code, returns a JWT |
+| GET | `/me` | Current session identity (requires Bearer token) |
 
 ### Users `/api/users`
 
-| Método | Rota   | Descrição                    |
-| ------ | ------ | ---------------------------- |
-| GET    | `/`    | Listar usuários do workspace |
-| GET    | `/:id` | Detalhe do usuário           |
+| Method | Route | Description |
+|---|---|---|
+| GET | `/` | List workspace users |
+| GET | `/:id` | User details |
 
-### Sistema
+### System
 
-| Método | Rota      | Descrição                                    |
-| ------ | --------- | -------------------------------------------- |
-| GET    | `/`       | Informações da API (versão, domínios ativos) |
-| GET    | `/health` | Health check                                 |
+| Method | Route | Description |
+|---|---|---|
+| GET | `/` | API info (version, active domains) |
+| GET | `/health` | Health check |
 
-## Exemplos de Requisição
+## Request Examples
 
 ```bash
-# Listar livros
+# List books
 curl http://localhost:3000/api/books
 
-# Listar com filtro
+# List with filter
 curl "http://localhost:3000/api/books?status=Reading&search=Harry"
 
-# Criar livro
-curl -X POST http://localhost:3000/api/books \
+# Sign in
+curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"name":"O Nome do Vento","author":["Patrick Rothfuss"],"status":"To be read"}'
+  -d '{"email":"you@example.com","codigo":"your-secret-code"}'
 
-# Listar entretenimento
+# Create book (authenticated)
+curl -X POST http://localhost:3000/api/books \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"The Name of the Wind","author":["Patrick Rothfuss"],"status":"To be read"}'
+
+# List entertainment
 curl http://localhost:3000/api/entertainment
 ```
 
-## Banco de Dados
+## Database
 
-O sistema **não possui banco de dados próprio**. Todo o armazenamento é feito via **API do Notion**, que atua como CMS. Cada domínio utiliza um database separado no Notion, configurado via variáveis de ambiente.
+The system has **no database of its own**. Storage happens through the **Notion API**, which acts as the CMS. Each domain uses a separate Notion database, configured via environment variables.
 
-### Estrutura do Database Books
+### Books database structure
 
-O database do Notion deve conter as propriedades mapeadas pelo `mappers.js`:
+The Notion database must contain the properties mapped in `mappers.js`:
 
-| Propriedade           | Tipo no Notion | Descrição                     |
-| --------------------- | -------------- | ----------------------------- |
-| Name                  | title          | Título do livro               |
-| Author                | multi_select   | Autores                       |
-| Status                | select         | Status de leitura             |
-| Total Pages           | number         | Total de páginas              |
-| Currently on          | number         | Página atual                  |
-| Was read in           | multi_select   | Ano(s) de leitura             |
-| Start and End         | date           | Período de leitura            |
-| Cover                 | files          | URL da capa                   |
-| Type                  | multi_select   | Tipo (audiobook, kindle, etc) |
-| Tags                  | multi_select   | Gêneros                       |
-| Rate                  | select         | Avaliação                     |
-| Book Series Name      | select         | Nome da série                 |
-| I have a copy of this | checkbox       | Possui cópia física           |
-| First published in    | select         | Ano de publicação             |
-| Published by          | multi_select   | Editora                       |
-| Quest                 | multi_select   | Metas/desafios                |
-| Atlas                 | select         | Atlas literário               |
-| Progress              | formula        | Progresso calculado           |
+| Property | Notion type | Description |
+|---|---|---|
+| Name | title | Book title |
+| Author | multi_select | Authors |
+| Status | select | Reading status |
+| Total Pages | number | Total pages |
+| Currently on | number | Current page |
+| Was read in | multi_select | Reading years |
+| Start and End | date | Reading period |
+| Cover | files | Cover URL |
+| Type | multi_select | Type (audiobook, kindle, etc.) |
+| Tags | multi_select | Genres |
+| Rate | select | Rating |
+| Book Series Name | select | Series name |
+| I have a copy of this | checkbox | Owns a physical copy |
+| First published in | select | Publication year |
+| Published by | multi_select | Publisher |
+| Quest | multi_select | Goals/challenges |
+| Atlas | select | Literary atlas |
+| Progress | formula | Computed progress |
 
-### Estrutura do Database Entertainment
+### Entertainment database structure
 
-| Propriedade       | Tipo no Notion | Descrição                         |
-| ----------------- | -------------- | --------------------------------- |
-| Name              | title          | Título                            |
-| Status            | status         | Status (Completed, Watching, etc) |
-| Progress          | rich_text      | Progresso textual                 |
-| Rating            | select         | Avaliação                         |
-| Type              | select         | Tipo (Movie, Series, Anime)       |
-| Date              | date           | Data de início/fim                |
-| Nacionalidade     | select         | País de origem                    |
-| Studios/Streaming | multi_select   | Estúdios/streaming                |
-| Genres/Tags       | multi_select   | Gêneros                           |
-| Episodes seen     | number         | Episódios vistos                  |
-| Episodes          | number         | Total de episódios                |
-| Cover             | files          | URL da capa                       |
-| Quest             | multi_select   | Metas/desafios                    |
+| Property | Notion type | Description |
+|---|---|---|
+| Name | title | Title |
+| Status | status | Status (Completed, Watching, etc.) |
+| Progress | rich_text | Textual progress |
+| Rating | select | Rating |
+| Type | select | Type (Movie, Series, Anime) |
+| Date | date | Start/end date |
+| Nacionalidade | select | Country of origin |
+| Studios/Streaming | multi_select | Studios/streaming |
+| Genres/Tags | multi_select | Genres |
+| Episodes seen | number | Episodes watched |
+| Episodes | number | Total episodes |
+| Cover | files | Cover URL |
+| Quest | multi_select | Goals/challenges |
 
-## Autenticação
+## Authentication
 
-A API utiliza autenticação via **header `X-User-Id`** nas rotas de escrita (create/update/delete) do domínio de entretenimento. O ID do usuário é obtido via endpoint `/api/users` e armazenado no `localStorage` do frontend.
+Sign in happens at `POST /api/auth/login`: the API matches the email (or name) against a real `person` user in the Notion workspace, then compares the submitted code with `AUTH_ACCESS_CODE` using a timing-safe comparison. On success it returns a signed JWT (30-day expiry, HMAC via node:crypto, no extra dependencies).
 
-Rotas de leitura (GET) são públicas.
+Write routes on the books domain (`POST`, `PATCH`, `DELETE`) require a valid `Authorization: Bearer <token>`. Read routes stay public. Guests and invalid tokens get a 401 `AUTHENTICATION_ERROR`.
+
+Full flow and rationale live in `docs/auth.md`.
 
 ## Middlewares
 
-| Middleware           | Descrição                        |
-| -------------------- | -------------------------------- |
-| `cors`               | Permite origens configuradas     |
-| `express.json`       | Parse de JSON com limite de 10mb |
-| `express.urlencoded` | Parse de URL-encoded             |
-| Logger               | Log de requisições no console    |
-| Error Handler        | Tratamento global de erros       |
+| Middleware | Description |
+|---|---|
+| `cors` | Allows configured origins |
+| `express.json` | JSON parsing with 10mb limit |
+| `express.urlencoded` | URL-encoded parsing |
+| Logger | Request logging to console |
+| Error Handler | Global error handling |
+| `requireAuth` | Bearer token validation (auth domain) |
 
-## Tratamento de Erros
+## Error Handling
 
-Classes de erro customizadas em `lib/errors.js`:
+Custom error classes in `lib/errors.js`:
 
-| Classe                | Status | Código                 |
-| --------------------- | ------ | ---------------------- |
-| `AppError`            | 500    | `INTERNAL_ERROR`       |
-| `NotFoundError`       | 404    | `NOT_FOUND`            |
-| `ValidationError`     | 400    | `VALIDATION_ERROR`     |
-| `NotionError`         | 500    | `NOTION_ERROR`         |
-| `AuthenticationError` | 401    | `AUTHENTICATION_ERROR` |
-| `ForbiddenError`      | 403    | `FORBIDDEN`            |
-| `RateLimitError`      | 429    | `RATE_LIMITED`         |
+| Class | Status | Code |
+|---|---|---|
+| `AppError` | 500 | `INTERNAL_ERROR` |
+| `NotFoundError` | 404 | `NOT_FOUND` |
+| `ValidationError` | 400 | `VALIDATION_ERROR` |
+| `NotionError` | 500 | `NOTION_ERROR` |
+| `AuthenticationError` | 401 | `AUTHENTICATION_ERROR` |
+| `ForbiddenError` | 403 | `FORBIDDEN` |
+| `RateLimitError` | 429 | `RATE_LIMITED` |
 
-## Testes
+## Tests
 
-Atualmente sem testes automatizados. Para testar manualmente:
+No automated tests yet. For manual checks:
 
 ```bash
 npm run dev
@@ -265,12 +301,12 @@ curl http://localhost:3000/health
 
 ## Deploy
 
-A API é deployada na **Vercel** como serverless function.
+The API deploys to **Vercel** as a serverless function.
 
 ```bash
-# 1. Conecte o repositório na Vercel
-# 2. Adicione as variáveis de ambiente no painel da Vercel
-# 3. O arquivo vercel.json já configura as rotas
+# 1. Connect the repository on Vercel
+# 2. Add the environment variables in the Vercel dashboard
+# 3. vercel.json already configures the routes
 ```
 
 **vercel.json**:
@@ -287,15 +323,16 @@ A API é deployada na **Vercel** como serverless function.
 }
 ```
 
-## Melhorias Futuras
+## Roadmap
 
-- [ ] Testes automatizados (unitários e integração)
-- [x] Documentação de API → `docs/api-reference.md`
-- [x] Guia de arquitetura → `docs/architecture.md`
-- [ ] Paginação por page/number além de cursor
-- [ ] Upload de imagens para CDN
-- [ ] Cache distribuído (Redis)
-- [ ] Logs estruturados (Winston/Pino)
-- [ ] Webhooks para sincronização em tempo real
-- [ ] Suporte a múltiplos usuários com permissões
-- [ ] CLI para gerenciamento de domínios
+- [ ] Automated tests (unit and integration)
+- [x] API documentation → `docs/api-reference.md`
+- [x] Architecture guide → `docs/architecture.md`
+- [x] Auth flow guide → `docs/auth.md`
+- [ ] Page/number pagination alongside cursor
+- [ ] Image upload to CDN
+- [ ] Distributed cache (Redis)
+- [ ] Structured logs (Winston/Pino)
+- [ ] Webhooks for real-time sync
+- [ ] Multi-user support with permissions
+- [ ] CLI for domain management
