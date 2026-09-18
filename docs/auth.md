@@ -122,8 +122,8 @@ Somente as rotas que **mudam** o acervo pedem sessão. As leituras (`GET`) conti
 ### 3.9 Env vars
 
 ```
-AUTH_ACCESS_CODE=teixeira-enigt-97
-AUTH_JWT_SECRET=pTdnkC2JsaaQWnYhkZFSBf1Z1erzwgBc_XNOgSrZBG8
+AUTH_ACCESS_CODE=<AUTH_ACCESS_CODE>
+AUTH_JWT_SECRET=<AUTH_JWT_SECRET>
 ```
 
 - `.env.example` documenta as duas (para montar do zero).
@@ -138,7 +138,7 @@ AUTH_JWT_SECRET=pTdnkC2JsaaQWnYhkZFSBf1Z1erzwgBc_XNOgSrZBG8
 
 ```json
 // body
-{ "email": "teixeira0101camila@gmail.com", "codigo": "teixeira-enigt-97" }
+{ "email": "teixeira0101camila@gmail.com", "codigo": "<AUTH_ACCESS_CODE>" }
 // também aceita { "name": "Teixeira", "codigo": "..." }
 ```
 
@@ -179,7 +179,7 @@ Teste manual rápido de ponta a ponta:
 # 1. Login
 curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"teixeira0101camila@gmail.com","codigo":"teixeira-enigt-97"}'
+  -d '{"email":"teixeira0101camila@gmail.com","codigo":"<AUTH_ACCESS_CODE>"}'
 # → { token, user }
 
 # 2. /me (usa o token da resposta)
