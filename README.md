@@ -4,12 +4,12 @@ Unified REST API that uses Notion as a headless CMS to manage books and entertai
 
 ## Tech Stack
 
-- **Express 5** — Web framework
-- **@notionhq/client** — Official Notion API client
-- **NodeCache** — In-memory cache with TTL
-- **Zod** — Input schema validation
-- **CORS** — Cross-origin access control
-- **dotenv** — Environment variable management
+- **Express 5**: Web framework
+- **@notionhq/client**: Official Notion API client
+- **NodeCache**: In-memory cache with TTL
+- **Zod**: Input schema validation
+- **CORS**: Cross-origin access control
+- **dotenv**: Environment variable management
 
 ## Features
 
@@ -130,61 +130,61 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 
 ## Scripts
 
-| Command | Description |
-|---|---|
-| `npm run dev` | Starts server with hot reload (`node --watch`) |
-| `npm start` | Starts server in production mode |
-| `npm run vercel-build` | Build for Vercel deploy |
-| `npm run lint` / `lint:fix` | ESLint |
-| `npm run format` / `format:check` | Prettier |
+| Command                           | Description                                    |
+| --------------------------------- | ---------------------------------------------- |
+| `npm run dev`                     | Starts server with hot reload (`node --watch`) |
+| `npm start`                       | Starts server in production mode               |
+| `npm run vercel-build`            | Build for Vercel deploy                        |
+| `npm run lint` / `lint:fix`       | ESLint                                         |
+| `npm run format` / `format:check` | Prettier                                       |
 
 ## Routes
 
 ### Books `/api/books`
 
-| Method | Route | Description |
-|---|---|---|
-| GET | `/` | List books (paginated, search and filter) |
-| GET | `/all` | All books (automatic pagination) |
-| GET | `/options` | Available options (status, genres, etc.) |
-| GET | `/stats` | Computed statistics |
-| GET | `/:id` | Book details |
-| POST | `/` | Create book (requires auth) |
-| PATCH | `/:id` | Update book (requires auth) |
-| DELETE | `/:id` | Archive book (requires auth) |
+| Method | Route      | Description                               |
+| ------ | ---------- | ----------------------------------------- |
+| GET    | `/`        | List books (paginated, search and filter) |
+| GET    | `/all`     | All books (automatic pagination)          |
+| GET    | `/options` | Available options (status, genres, etc.)  |
+| GET    | `/stats`   | Computed statistics                       |
+| GET    | `/:id`     | Book details                              |
+| POST   | `/`        | Create book (requires auth)               |
+| PATCH  | `/:id`     | Update book (requires auth)               |
+| DELETE | `/:id`     | Archive book (requires auth)              |
 
 ### Entertainment `/api/entertainment`
 
-| Method | Route | Description |
-|---|---|---|
-| GET | `/` | List items (paginated) |
-| GET | `/all` | All items |
-| GET | `/options` | Database options |
-| GET | `/:id` | Item details |
-| POST | `/` | Create item |
-| PATCH | `/:id` | Update item |
-| DELETE | `/:id` | Archive item |
+| Method | Route      | Description            |
+| ------ | ---------- | ---------------------- |
+| GET    | `/`        | List items (paginated) |
+| GET    | `/all`     | All items              |
+| GET    | `/options` | Database options       |
+| GET    | `/:id`     | Item details           |
+| POST   | `/`        | Create item            |
+| PATCH  | `/:id`     | Update item            |
+| DELETE | `/:id`     | Archive item           |
 
 ### Auth `/api/auth`
 
-| Method | Route | Description |
-|---|---|---|
-| POST | `/login` | Sign in with email/name + access code, returns a JWT |
-| GET | `/me` | Current session identity (requires Bearer token) |
+| Method | Route    | Description                                          |
+| ------ | -------- | ---------------------------------------------------- |
+| POST   | `/login` | Sign in with email/name + access code, returns a JWT |
+| GET    | `/me`    | Current session identity (requires Bearer token)     |
 
 ### Users `/api/users`
 
-| Method | Route | Description |
-|---|---|---|
-| GET | `/` | List workspace users |
-| GET | `/:id` | User details |
+| Method | Route  | Description          |
+| ------ | ------ | -------------------- |
+| GET    | `/`    | List workspace users |
+| GET    | `/:id` | User details         |
 
 ### System
 
-| Method | Route | Description |
-|---|---|---|
-| GET | `/` | API info (version, active domains) |
-| GET | `/health` | Health check |
+| Method | Route     | Description                        |
+| ------ | --------- | ---------------------------------- |
+| GET    | `/`       | API info (version, active domains) |
+| GET    | `/health` | Health check                       |
 
 ## Request Examples
 
@@ -218,44 +218,44 @@ The system has **no database of its own**. Storage happens through the **Notion 
 
 The Notion database must contain the properties mapped in `mappers.js`:
 
-| Property | Notion type | Description |
-|---|---|---|
-| Name | title | Book title |
-| Author | multi_select | Authors |
-| Status | select | Reading status |
-| Total Pages | number | Total pages |
-| Currently on | number | Current page |
-| Was read in | multi_select | Reading years |
-| Start and End | date | Reading period |
-| Cover | files | Cover URL |
-| Type | multi_select | Type (audiobook, kindle, etc.) |
-| Tags | multi_select | Genres |
-| Rate | select | Rating |
-| Book Series Name | select | Series name |
-| I have a copy of this | checkbox | Owns a physical copy |
-| First published in | select | Publication year |
-| Published by | multi_select | Publisher |
-| Quest | multi_select | Goals/challenges |
-| Atlas | select | Literary atlas |
-| Progress | formula | Computed progress |
+| Property              | Notion type  | Description                    |
+| --------------------- | ------------ | ------------------------------ |
+| Name                  | title        | Book title                     |
+| Author                | multi_select | Authors                        |
+| Status                | select       | Reading status                 |
+| Total Pages           | number       | Total pages                    |
+| Currently on          | number       | Current page                   |
+| Was read in           | multi_select | Reading years                  |
+| Start and End         | date         | Reading period                 |
+| Cover                 | files        | Cover URL                      |
+| Type                  | multi_select | Type (audiobook, kindle, etc.) |
+| Tags                  | multi_select | Genres                         |
+| Rate                  | select       | Rating                         |
+| Book Series Name      | select       | Series name                    |
+| I have a copy of this | checkbox     | Owns a physical copy           |
+| First published in    | select       | Publication year               |
+| Published by          | multi_select | Publisher                      |
+| Quest                 | multi_select | Goals/challenges               |
+| Atlas                 | select       | Literary atlas                 |
+| Progress              | formula      | Computed progress              |
 
 ### Entertainment database structure
 
-| Property | Notion type | Description |
-|---|---|---|
-| Name | title | Title |
-| Status | status | Status (Completed, Watching, etc.) |
-| Progress | rich_text | Textual progress |
-| Rating | select | Rating |
-| Type | select | Type (Movie, Series, Anime) |
-| Date | date | Start/end date |
-| Nacionalidade | select | Country of origin |
-| Studios/Streaming | multi_select | Studios/streaming |
-| Genres/Tags | multi_select | Genres |
-| Episodes seen | number | Episodes watched |
-| Episodes | number | Total episodes |
-| Cover | files | Cover URL |
-| Quest | multi_select | Goals/challenges |
+| Property          | Notion type  | Description                        |
+| ----------------- | ------------ | ---------------------------------- |
+| Name              | title        | Title                              |
+| Status            | status       | Status (Completed, Watching, etc.) |
+| Progress          | rich_text    | Textual progress                   |
+| Rating            | select       | Rating                             |
+| Type              | select       | Type (Movie, Series, Anime)        |
+| Date              | date         | Start/end date                     |
+| Nacionalidade     | select       | Country of origin                  |
+| Studios/Streaming | multi_select | Studios/streaming                  |
+| Genres/Tags       | multi_select | Genres                             |
+| Episodes seen     | number       | Episodes watched                   |
+| Episodes          | number       | Total episodes                     |
+| Cover             | files        | Cover URL                          |
+| Quest             | multi_select | Goals/challenges                   |
 
 ## Authentication
 
@@ -267,28 +267,28 @@ Full flow and rationale live in `docs/auth.md`.
 
 ## Middlewares
 
-| Middleware | Description |
-|---|---|
-| `cors` | Allows configured origins |
-| `express.json` | JSON parsing with 10mb limit |
-| `express.urlencoded` | URL-encoded parsing |
-| Logger | Request logging to console |
-| Error Handler | Global error handling |
-| `requireAuth` | Bearer token validation (auth domain) |
+| Middleware           | Description                           |
+| -------------------- | ------------------------------------- |
+| `cors`               | Allows configured origins             |
+| `express.json`       | JSON parsing with 10mb limit          |
+| `express.urlencoded` | URL-encoded parsing                   |
+| Logger               | Request logging to console            |
+| Error Handler        | Global error handling                 |
+| `requireAuth`        | Bearer token validation (auth domain) |
 
 ## Error Handling
 
 Custom error classes in `lib/errors.js`:
 
-| Class | Status | Code |
-|---|---|---|
-| `AppError` | 500 | `INTERNAL_ERROR` |
-| `NotFoundError` | 404 | `NOT_FOUND` |
-| `ValidationError` | 400 | `VALIDATION_ERROR` |
-| `NotionError` | 500 | `NOTION_ERROR` |
-| `AuthenticationError` | 401 | `AUTHENTICATION_ERROR` |
-| `ForbiddenError` | 403 | `FORBIDDEN` |
-| `RateLimitError` | 429 | `RATE_LIMITED` |
+| Class                 | Status | Code                   |
+| --------------------- | ------ | ---------------------- |
+| `AppError`            | 500    | `INTERNAL_ERROR`       |
+| `NotFoundError`       | 404    | `NOT_FOUND`            |
+| `ValidationError`     | 400    | `VALIDATION_ERROR`     |
+| `NotionError`         | 500    | `NOTION_ERROR`         |
+| `AuthenticationError` | 401    | `AUTHENTICATION_ERROR` |
+| `ForbiddenError`      | 403    | `FORBIDDEN`            |
+| `RateLimitError`      | 429    | `RATE_LIMITED`         |
 
 ## Tests
 

@@ -114,11 +114,11 @@ createDomainController(service, {
 
 - **Backend:** `node-cache` com TTL de 300s (5 min)
 - **Chaves:** prefixo de domínio (`books:list_*`, `books:all`, `books:getOptions`)
-- **Invalidação:** `clearCache(domainName)` usa `flushByPrefix` — after create/update/delete, todas as chaves do domínio são limpas
+- **Invalidação:** `clearCache(domainName)` usa `flushByPrefix`: after create/update/delete, todas as chaves do domínio são limpas
 
 ### Limitação no Vercel
 
-Em serverless (Vercel), o cache é reiniciado a cada cold start. O cache só é efetivo em execução local ou em warm instances. Para cache distribuído, considerar Upstash/Redis.
+Em serverless (Vercel), cada cold start zera o cache do processo. O cache só é efetivo em execução local ou em warm instances. Para cache distribuído, considerar Upstash/Redis.
 
 ## Rate Limiting
 
@@ -179,7 +179,7 @@ lib/domains/{nome}/
 └── routes.js
 ```
 
-### 2. `mappers.js` — definir mapeamento Notion ↔ app
+### 2. `mappers.js`: definir mapeamento Notion ↔ app
 
 ```js
 export function mapPageToItem(page) {
@@ -201,7 +201,7 @@ export function mapItemToNotionProperties(data) {
 }
 ```
 
-### 3. `schema.js` — definir schemas Zod
+### 3. `schema.js`: definir schemas Zod
 
 ```js
 import { z } from 'zod';
@@ -232,7 +232,7 @@ export const listItemsQuerySchema = z.object({
 export { formatZodError };
 ```
 
-### 4. `service.js` — usar a factory + extensões
+### 4. `service.js`: usar a factory + extensões
 
 ```js
 import { createDomainService } from '../factory.js';
@@ -264,7 +264,7 @@ export async function customFunction(pageId) {
 }
 ```
 
-### 5. `controller.js` — usar a factory + handlers extras
+### 5. `controller.js`: usar a factory + handlers extras
 
 ```js
 import { createDomainController } from '../factory.js';
@@ -291,7 +291,7 @@ export async function customHandler(req, res) {
 }
 ```
 
-### 6. `routes.js` — usar a factory + rotas extras
+### 6. `routes.js`: usar a factory + rotas extras
 
 ```js
 import { createDomainRoutes } from '../factory.js';
@@ -341,10 +341,10 @@ No painel da Vercel → Settings → Environment Variables, adicionar `NOTION_IT
 
 ## Convenções
 
-- **`delete`** é palavra reservada em JS — usar `remove` em toda a cadeia (service → controller → routes)
-- **Sem try/catch nos controllers** — Express 5 captura promises rejeitadas e repassa ao `errorHandler`
+- **`delete`** é palavra reservada em JS: usar `remove` em toda a cadeia (service → controller → routes)
+- **Sem try/catch nos controllers**: Express 5 captura promises rejeitadas e repassa ao `errorHandler`
 - **Chaves de cache** usam prefixo de domínio: `{domain}:list_*`, `{domain}:all`, `{domain}:getOptions`
 - **Rate limit** é por domínio (cada API key = 1 bucket)
-- **Soft delete** — Notion não tem hard delete; `archived: true` arquiva a página
-- **Validação**发生在 controller com Zod, antes de chamar o service
+- **Soft delete**: Notion não tem hard delete; `archived: true` arquiva a página
+- **Validação** acontece no controller com Zod, antes de chamar o service
 - **Erros** são mapeados via `mapNotionError` no service, nunca no controller

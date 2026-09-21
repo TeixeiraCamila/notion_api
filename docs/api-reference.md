@@ -66,7 +66,7 @@ Redirecionamento de conveniência.
 
 Base: `/api/books`
 
-### `GET /api/books` — Listar livros
+### `GET /api/books`: Listar livros
 
 Lista livros com paginação, busca textual e filtros.
 
@@ -113,7 +113,7 @@ curl "http://localhost:3000/api/books?status=Read&search=dune&pageSize=10"
 
 ---
 
-### `GET /api/books/all` — Todos os livros
+### `GET /api/books/all`: Todos os livros
 
 Busca todos os livros sem paginação (paginação automática interna). Útil para estatísticas e selects.
 
@@ -134,7 +134,7 @@ curl http://localhost:3000/api/books/all
 
 ---
 
-### `GET /api/books/options` — Opções do schema
+### `GET /api/books/options`: Opções do schema
 
 Retorna as opções disponíveis para campos `select`, `multi_select` e `status` definidos no database Notion.
 
@@ -159,7 +159,7 @@ curl http://localhost:3000/api/books/options
 
 ---
 
-### `GET /api/books/:id` — Buscar livro por ID
+### `GET /api/books/:id`: Buscar livro por ID
 
 Busca um livro específico pelo ID do Notion.
 
@@ -213,7 +213,7 @@ curl http://localhost:3000/api/books/a1b2c3d4-...
 
 ---
 
-### `POST /api/books` — Criar livro
+### `POST /api/books`: Criar livro
 
 Cria um novo livro no banco Notion.
 
@@ -280,7 +280,7 @@ curl -X POST http://localhost:3000/api/books \
 
 ---
 
-### `PATCH /api/books/:id` — Atualizar livro
+### `PATCH /api/books/:id`: Atualizar livro
 
 Atualiza parcialmente um livro existente. Todos os campos são opcionais (PATCH parcial).
 
@@ -314,7 +314,7 @@ curl -X PATCH http://localhost:3000/api/books/a1b2c3d4-... \
 
 ---
 
-### `DELETE /api/books/:id` — Arquivar livro
+### `DELETE /api/books/:id`: Arquivar livro
 
 Arquiva (soft delete) um livro no Notion. O registro não é removido permanentemente.
 
@@ -341,7 +341,7 @@ curl -X DELETE http://localhost:3000/api/books/a1b2c3d4-...
 
 ---
 
-### `GET /api/books/stats` — Estatísticas
+### `GET /api/books/stats`: Estatísticas
 
 Retorna estatísticas agregadas de todos os livros.
 
@@ -391,7 +391,7 @@ curl http://localhost:3000/api/books/stats
 
 Base: `/api/entertainment`
 
-### `GET /api/entertainment` — Listar itens
+### `GET /api/entertainment`: Listar itens
 
 Lista itens de entretenimento com paginação e filtros.
 
@@ -440,7 +440,7 @@ curl "http://localhost:3000/api/entertainment?status=Completed&type=Anime"
 
 ---
 
-### `GET /api/entertainment/all` — Todos os itens
+### `GET /api/entertainment/all`: Todos os itens
 
 Busca todos os itens sem paginação.
 
@@ -455,7 +455,7 @@ Busca todos os itens sem paginação.
 
 ---
 
-### `GET /api/entertainment/options` — Opções do schema
+### `GET /api/entertainment/options`: Opções do schema
 
 Retorna opções disponíveis para campos `select`, `multi_select` e `status`.
 
@@ -473,7 +473,7 @@ Retorna opções disponíveis para campos `select`, `multi_select` e `status`.
 
 ---
 
-### `GET /api/entertainment/:id` — Buscar item por ID
+### `GET /api/entertainment/:id`: Buscar item por ID
 
 **Path Parameters:**
 
@@ -506,7 +506,7 @@ Retorna opções disponíveis para campos `select`, `multi_select` e `status`.
 
 ---
 
-### `POST /api/entertainment` — Criar item
+### `POST /api/entertainment`: Criar item
 
 **Request Body (JSON):**
 
@@ -561,7 +561,7 @@ curl -X POST http://localhost:3000/api/entertainment \
 
 ---
 
-### `PATCH /api/entertainment/:id` — Atualizar item
+### `PATCH /api/entertainment/:id`: Atualizar item
 
 Atualização parcial. Todos os campos opcionais.
 
@@ -587,7 +587,7 @@ curl -X PATCH http://localhost:3000/api/entertainment/... \
 
 ---
 
-### `DELETE /api/entertainment/:id` — Arquivar item
+### `DELETE /api/entertainment/:id`: Arquivar item
 
 Soft delete (arquiva no Notion).
 
@@ -608,7 +608,7 @@ Base: `/api/users`
 
 > **Nota:** O domínio users usa o client de `books` (ou `entertainment` como fallback). Não tem integração própria.
 
-### `GET /api/users` — Listar usuários
+### `GET /api/users`: Listar usuários
 
 Lista todos os usuários do workspace Notion.
 
@@ -646,7 +646,7 @@ curl http://localhost:3000/api/users
 
 ---
 
-### `GET /api/users/:id` — Buscar usuário por ID
+### `GET /api/users/:id`: Buscar usuário por ID
 
 **Path Parameters:**
 
@@ -739,7 +739,7 @@ Mapeados automaticamente via `mapNotionError`:
 
 A API utiliza header `X-User-Id` nas rotas de escrita do domínio de entretenimento (create/update/delete). O ID do usuário é obtido via `GET /api/users`.
 
-Rotas de leitura (GET) são **públicas** — não requerem autenticação.
+Rotas de leitura (GET) são **públicas**: não requerem autenticação.
 
 ---
 

@@ -1,4 +1,4 @@
-# Rate Limit e Retry — API Notion
+# Rate Limit e Retry: API Notion
 
 ## Objetivo
 
@@ -6,17 +6,17 @@ Evitar que as chamadas à API do Notion atinjam o limite de **~3 requests por se
 (e resposta `429 rate_limited`) e manter a API resiliente a falhas transitórias. A solução combina
 dois mecanismos complementares:
 
-1. **Retry** — re-tentar chamadas que falharam com 429/5xx usando backoff exponencial.
-2. **Rate limiting proativo** — espaçar as requisições para respeitar o limite do Notion **antes** de receber um 429.
+1. **Retry**: re-tentar chamadas que falharam com 429/5xx usando backoff exponencial.
+2. **Rate limiting proativo**: espaçar as requisições para respeitar o limite do Notion **antes** de receber um 429.
 
 ## Contexto: como o Notion limita requests
 
 - O Notion limita a **3 requests/segundo por integração**. Cada API key representa uma integração.
 - Quando o limite é excedido, a API responde `429` com o header `Retry-After`.
 - No `.env` deste projeto, `NOTION_BOOKS_API_KEY` e `NOTION_ENTERTAINMENT_API_KEY` são **integrações
-  diferentes** — por isso o rate limiter é chaveado **por domínio**.
+  diferentes**: por isso o rate limiter é chaveado **por domínio**.
 
-## Parte 1 — Retry via SDK (`lib/client.js`)
+## Parte 1: Retry via SDK (`lib/client.js`)
 
 O SDK `@notionhq/client` (v4.0.2) já possui retry automático configurável:
 
@@ -46,10 +46,10 @@ client: new Client({
 ```
 
 **Limitação do retry:** o SDK só age _depois_ de receber o 429. Um pico de requests concorrentes
-ainda atinge o Notion de uma vez — 3 passam, os demais falham e dependem do retry. O rate limiter
+ainda atinge o Notion de uma vez: 3 passam, os demais falham e dependem do retry. O rate limiter
 (Parte 2) resolve exatamente esse pico, espaçando as chamadas proativamente.
 
-## Parte 2 — Rate limiting com token bucket (`lib/rateLimiter.js`)
+## Parte 2: Rate limiting com token bucket (`lib/rateLimiter.js`)
 
 ### Conceito
 
@@ -187,7 +187,7 @@ const response = await limitedClientCall('books', () => notion.databases.query(q
 
 ### Domínio dos usuários (users.js)
 
-`users` não tem integração própria — usa o client de `books` (fallback: `entertainment`).
+`users` não tem integração própria: usa o client de `books` (fallback: `entertainment`).
 O helper `getUsersDomain()` replica essa ordem para escolher o mesmo bucket do rate limiter:
 
 ```js
@@ -200,19 +200,19 @@ function getUsersDomain() {
 
 ## Tradeoffs e limitações conhecidas
 
-1. **Latência em operações pesadas** — loops longos (`fetchAllBooks` paginando, `updatePageContent`
+1. **Latência em operações pesadas**: loops longos (`fetchAllBooks` paginando, `updatePageContent`
    deletando blocos) ficam espaçados: um DB com 100 páginas leva ~33 s para paginar por completo.
    É consequência direta do limite de 3 req/s do Notion.
-2. **Cache em memória + serverless** — os buckets vivem em memória do processo. No Vercel, cada
+2. **Cache em memória + serverless**: os buckets vivem em memória do processo. No Vercel, cada
    cold start reinicia os buckets e o cache; o espaçamento só é efetivo dentro de um mesmo
    warm instance. Para comportamento global seria necessário um rate limiter externo (ex: Redis/Upstash).
-3. **Erro do próprio limiter** — se `withRateLimit` for chamado com uma `fn` que lança
+3. **Erro do próprio limiter**: se `withRateLimit` for chamado com uma `fn` que lança
    sincronamente, a Promise rejeita e o erro segue o fluxo normal de erro da aplicação.
 
 ## Arquivos alterados
 
-- `lib/rateLimiter.js` — novo: token bucket por domínio (3 req/s estrito).
-- `lib/client.js` — retry do SDK configurado + helper `limitedClientCall`.
-- `lib/domains/books/service.js` — 10 call sites envolvidos.
-- `lib/domains/entertainment/service.js` — 7 call sites envolvidos.
-- `lib/domains/shared/users.js` — 2 call sites envolvidos + `getUsersDomain()`.
+- `lib/rateLimiter.js`: novo: token bucket por domínio (3 req/s estrito).
+- `lib/client.js`: retry do SDK configurado + helper `limitedClientCall`.
+- `lib/domains/books/service.js`: 10 call sites envolvidos.
+- `lib/domains/entertainment/service.js`: 7 call sites envolvidos.
+- `lib/domains/shared/users.js`: 2 call sites envolvidos + `getUsersDomain()`.
