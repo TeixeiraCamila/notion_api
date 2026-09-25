@@ -173,10 +173,9 @@ Todos os 19 call sites das chamadas ao Notion foram envolvidos com `limitedClien
 
 ### `lib/domains/shared/users.js` (2)
 
-| Função               | Chamada envolvida       |
-| -------------------- | ----------------------- |
-| `GET /api/users`     | `notion.users.list`     |
-| `GET /api/users/:id` | `notion.users.retrieve` |
+| Função                 | Chamada envolvida   |
+| ---------------------- | ------------------- |
+| `POST /api/auth/login` | `notion.users.list` |
 
 ### Exemplo (books/service.js)
 

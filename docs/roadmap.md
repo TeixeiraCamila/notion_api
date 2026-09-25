@@ -238,7 +238,7 @@ Ordem dos middlewares importa:
 2. logger de requisições (apenas dev, idealmente)
 3. `express.json` / `express.urlencoded` (limite 10mb)
 4. `express.static(path.join(__dirname, "public"))`: **só `public/`**, nunca `__dirname` inteiro (risco de expor código)
-5. rotas (root, health, `/api/books`, `/api/users`)
+5. rotas (root, health, `/api/books`, `/api/entertainment`, `/api/auth`)
 6. 404 (rota não encontrada)
 7. `app.use(errorHandler)`: **sempre por último**
 

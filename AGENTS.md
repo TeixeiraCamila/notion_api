@@ -68,17 +68,18 @@ Regras:
 
 ## Autenticação
 
-- `POST /api/auth/login`: valida email/nome contra um usuário `person` real do workspace + `AUTH_ACCESS_CODE` (comparação timing-safe) e emite JWT HS256 (HMAC via `node:crypto`, sem dependências). Implementação em `lib/domains/auth/`; documentação em `docs/auth.md`.
-- Escritas de `books` (`POST`/`PATCH`/`DELETE`) exigem `Authorization: Bearer <token>` via `requireAuth` (em `lib/domains/auth/middleware.js`). Leituras permanecem públicas.
-- `requireAuth` só protege `books`: escritas de `entertainment` são públicas (decisão conforme roadmap em `docs/auth.md`). Não replicar auth no entretenimento sem decisão explícita.
+- `POST /api/auth/login`: valida email contra um usuário `person` real do workspace + `AUTH_ACCESS_CODE` (comparação timing-safe) e emite JWT HS256 (HMAC via `node:crypto`, sem dependências). O código é conferido **antes** de procurar o usuário, para a resposta não enumerar emails do workspace. Implementação em `lib/domains/auth/`; documentação em `docs/auth.md`.
+- **Todas** as escritas (`books` e `entertainment`: `POST`/`PATCH`/`DELETE`/`PATCH /:id/status`) exigem `Authorization: Bearer <token>` via `requireAuth` (em `lib/domains/auth/middleware.js`). Leituras permanecem públicas.
+- **Middleware de rota se define em `create_domain_routes({ write_middlewares: [...] })`.** Reescrever `router.post(...)` depois da factory é código morto: o Express casa a primeira camada registrada no path. Foi assim que o `requireAuth` de `books` ficou anos sem rodar.
 - O header `X-User-Id` citado em `docs/api-reference.md` **não existe no código**: nunca foi implementado. Não replicar.
 
 ## Gotchas (verificados; não "corrigir" às cegas)
 
-- Usuários do workspace Notion (`GET /api/users`) **não aceitam campos personalizados**: não dá para guardar senha/código neles.
+- Usuários do workspace Notion **não aceitam campos personalizados**: não dá para guardar senha/código neles. Por isso o login confere o email contra `notion.users.list()` e o código contra `AUTH_ACCESS_CODE`.
 - Rate limit é por domínio de integração; para chamadas de usuário, usar o mesmo domínio que alimenta `getUserClient()` (books → entertainment), não criar bucket novo.
 - Cache em memória **não sobrevive a cold start** na Vercel: daí tokens stateless (JWT), nunca sessão em memória.
 - Erros de lint pré-existentes em `lib/domains/books/service.js` (variável `domain` e `fetchAllBooks` não definidos): não introduzidos por edições recentes, corrigir com cuidado. Nota de runtime: `getBookStats()` chama `fetchAllBooks` → `GET /api/books/stats` retorna 500; o `fetchAll` da factory já está no escopo do módulo (via destructuring) e é a substituição óbvia.
+- `error_handler` **não** devolve `err.stack` no corpo da resposta (a pilha vai para o `console.error`). Não reintroduzir: em resposta JSON ela entrega ao cliente os caminhos do projeto.
 
 ## Segredos
 

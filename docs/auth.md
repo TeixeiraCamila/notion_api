@@ -32,7 +32,7 @@ lib/domains/auth/
 ├── token.js        # assina/verifica JWT (HMAC node:crypto)
 ├── middleware.js   # requireAuth: exige Bearer token
 ├── schema.js       # Zod do corpo do login
-├── service.js      # valida email/nome contra o Notion + código timing-safe
+├── service.js      # valida email contra o Notion + código timing-safe
 ├── controller.js   # handlers login e me (sem try/catch)
 └── routes.js       # POST /login, GET /me
 ```
@@ -67,28 +67,26 @@ Segue o padrão Router → Controller → Service → Schema usado nos outros do
 ### 3.3 `schema.js`: entrada válida antes de tocar o Notion
 
 ```js
-{ name?: string, email?: string (email), codigo: string (min 1) }
-.refine(data => data.name || data.email)
+{ email: string (email, obrigatório), codigo: string (min 1, obrigatório) }
 ```
 
-- `codigo` é obrigatório.
-- Basta `name` **ou** `email`; o email é o identificador robusto no workspace.
-- Falha → 400 com `formatZodError` (mesmo formato dos outros domínios).
+- **Os dois campos são obrigatórios.** A credencial é email + código, sem alternativa por nome.
+- O `error` de cada campo cobre ausência e tipo errado num parâmetro só (Zod 4 unificou `required_error`/`invalid_type_error`); sem ele o Zod responde `Invalid input: expected string` em inglês.
+- Falha → 400 com `format_zod_error` (mesmo formato dos outros domínios).
 
 ### 3.4 `service.js`: o coração da checagem
 
-`login({ name, email, codigo })`:
+`login({ email, codigo })`:
 
-1. `getUserClient()`: cliente Notion dos usuários (fallback books → entertainment), igual ao da rota `/api/users`.
-2. `limitedClientCall(getUsersDomain(), () => notion.users.list({ page_size: 100 }))`: passa pelo rate limiter **no mesmo domínio** que alimenta `/api/users`, para não furar o token bucket da integração (3 req/s).
-3. `results.find(...)`: busca um usuário do tipo **`person`** cujo `person.email` (ou `name`) bata com o enviado. **Bots (`type: 'bot'`) são ignorados**: eles aparecem na listagem (ex.: "all about the book", "Notion MCP") e não podem entrar.
-4. Não achou → `AuthenticationError('Esse email não está no arquivo.')`.
-5. Compara `codigo` com `AUTH_ACCESS_CODE` via `textMatches` (`timingSafeEqual` em buffers: evita medir a resposta por prefixo).
-6. Errado ou env não configurada → `AuthenticationError('O código não confere.')`.
-7. Acertou → monta `user = { id, name, email, avatar_url, nivel: 'dona' }` e `signToken({ sub, name, nivel })`.
-8. Retorna `{ token, user }`.
+1. Compara `codigo` com `AUTH_ACCESS_CODE` via `text_matches` (`timingSafeEqual` em buffers: evita medir a resposta por prefixo). Errado ou env não configurada → `AuthenticationError('O código não confere.')`. **Antes de qualquer consulta ao Notion**, para a resposta não confirmar quais emails existem.
+2. `get_user_client()`: cliente Notion dos usuários (fallback books → entertainment).
+3. `limited_client_call(get_users_domain(), () => notion.users.list({ page_size: 100 }))`: passa pelo rate limiter **no mesmo domínio** que alimenta o client, para não furar o token bucket da integração (3 req/s).
+4. `results.find(...)`: busca um usuário do tipo **`person`** cujo `person.email` bata com o enviado. **Bots (`type: 'bot'`) são ignorados**: eles aparecem na listagem (ex.: "all about the book", "Notion MCP") e não podem entrar.
+5. Não achou → `AuthenticationError('Esse email não está no arquivo.')`.
+6. Acertou → monta `user = { id, name, email, avatar_url, nivel: 'dona' }` e `sign_token({ sub, name, nivel })`.
+7. Retorna `{ token, user }`.
 
-**Porquê:** a identidade vem de dados que o Notion já possui (real, verificada), o segredo fica só no servidor (`AUTH_ACCESS_CODE`), e o valor que cruza a rede é o token.
+**Porquê:** a identidade vem de dados que o Notion já possui (real, verificada), o segredo fica só no servidor (`AUTH_ACCESS_CODE`), e o valor que cruza a rede é o token. O front não recebe a lista de usuários: manda `{ email, codigo }` e recebe o token.
 
 ### 3.5 `controller.js`
 
@@ -107,28 +105,33 @@ router.get('/me', requireAuth, handleMe);
 - `server.js`: monta `/api/auth` **somente se** `AUTH_ACCESS_CODE` e `AUTH_JWT_SECRET` existirem: mesma convenção de "domínio ativo só com env válida" usada nos demais.
 - `lib/domains/index.js`: adiciona `{ name: 'auth', requiredEnvVars: ['AUTH_ACCESS_CODE', 'AUTH_JWT_SECRET'] }`; o domínio aparece na resposta da rota raiz (`getDomainsInfo()`).
 
-### 3.8 Proteção das escritas: `lib/domains/books/routes.js`
-
-```js
-router.post('/', requireAuth, controller.create);
-router.patch('/:id', requireAuth, controller.update);
-router.delete('/:id', requireAuth, controller.remove);
-```
+### 3.8 Proteção das escritas
 
 Somente as rotas que **mudam** o acervo pedem sessão. As leituras (`GET`) continuam públicas: o diário é compartilhado e o rate limiter/cache já protegem o Notion.
 
-**Ponto de atenção:** como o middleware roda na instância do `requireAuth` do domínio books, ele também vale para o domínio entertainment se/quando replicado (basta aplicar nas rotas de escrita).
+A proteção entra pela factory, e não reescrevendo as rotas depois dela:
+
+```js
+// lib/domains/books/routes.js e lib/domains/entertainment/routes.js
+const router = create_domain_routes(controller, {
+  extra_get_routes: { '/stats': controller.get_stats },
+  write_middlewares: [require_auth],
+});
+```
+
+O `require_auth` é importado por cada domínio — não é uma instância compartilhada, então replicar a proteção em `entertainment` é repetir a configuração acima. A história de como a de `books` ficou sem rodar está na seção 8.1; a de `entertainment`, na 8.2.
 
 ### 3.9 Env vars
 
 ```
-AUTH_ACCESS_CODE=<AUTH_ACCESS_CODE>
-AUTH_JWT_SECRET=<AUTH_JWT_SECRET>
+AUTH_ACCESS_CODE=<segredo: gerado por openssl rand -base64 24>
+AUTH_JWT_SECRET=<segredo: gerado por openssl rand -base64 32>
 ```
 
-- `.env.example` documenta as duas (para montar do zero).
-- `.env` local é gitignored (não entra no commit).
+- Os valores reais **nunca** entram no repositório. Este bloco é só a forma; `.env.example` traz a mesma estrutura com placeholders.
+- `.env` é gitignored (`.gitignore:5`), então o arquivo local não entra no commit.
 - No Vercel: adicionar ambas no painel do projeto da API.
+- **Rotacione os dois** se qualquer um deles já tiver sido commitado, publicado ou compartilhado. `AUTH_JWT_SECRET` compromise permite forjar token de qualquer pessoa sem conhecer o código de acesso.
 
 ---
 
@@ -139,7 +142,6 @@ AUTH_JWT_SECRET=<AUTH_JWT_SECRET>
 ```json
 // body
 { "email": "teixeira0101camila@gmail.com", "codigo": "<AUTH_ACCESS_CODE>" }
-// também aceita { "name": "Teixeira", "codigo": "..." }
 ```
 
 ```json
@@ -158,12 +160,12 @@ AUTH_JWT_SECRET=<AUTH_JWT_SECRET>
 
 ### Erros
 
-| Status | Corpo (`message`)                                            | Quando                                           |
-| ------ | ------------------------------------------------------------ | ------------------------------------------------ |
-| 400    | "Informe o nome ou o email." / "Informe o código de acesso." | Zod                                              |
-| 401    | "Esse email não está no arquivo."                            | email/nome não corresponde a um `person`         |
-| 401    | "O código não confere."                                      | código errado ou `AUTH_ACCESS_CODE` ausente      |
-| 500    | variado                                                      | sem cliente Notion disponível / erro de servidor |
+| Status | Corpo (`message`)                                  | Quando                                           |
+| ------ | -------------------------------------------------- | ------------------------------------------------ |
+| 400    | "Informe o email." / "Informe o código de acesso." | Zod                                              |
+| 401    | "Esse email não está no arquivo."                  | email não corresponde a um `person`              |
+| 401    | "O código não confere."                            | código errado ou `AUTH_ACCESS_CODE` ausente      |
+| 500    | variado                                            | sem cliente Notion disponível / erro de servidor |
 
 ### `GET /api/auth/me` → `200`
 
@@ -179,7 +181,7 @@ Teste manual rápido de ponta a ponta:
 # 1. Login
 curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"teixeira0101camila@gmail.com","codigo":"<AUTH_ACCESS_CODE>"}'
+  -d '{"email":"<seu-email>","codigo":"<AUTH_ACCESS_CODE>"}'
 # → { token, user }
 
 # 2. /me (usa o token da resposta)
@@ -208,18 +210,105 @@ verifyToken(token + 'x'); // → "Token inválido" (timing-safe)
 
 ## 6. O que isso resolve (e o que fica de fora)
 
-| Ameaça                                       | Status                                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Escrita sem login                            | Resolvido: 401 sem Bearer                                                          |
-| Login burlado pelo devtools                  | Resolvido: checagem no servidor                                                    |
-| Código lido no bundle                        | Resolvido: segredo só no `.env`                                                    |
-| Force brute sobre o código                   | Parcial: comparação timing-safe, mas sem rate limit de tentativas de login ainda   |
-| Token roubado do `localStorage` do navegador | **Não resolve** (ataque do lado client; mitigação seria cookie HTTP-only com CSRF) |
-| Fazer o `GET /api/users` expor o workspace   | Continua: o endpoint permanece público por decisão de escopo                       |
+| Ameaça                                       | Status                                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Escrita sem login                            | Resolvido: 401 sem Bearer                                                                    |
+| Login burlado pelo devtools                  | Resolvido: checagem no servidor                                                              |
+| Código lido no bundle                        | Resolvido: segredo só no `.env`                                                              |
+| Force brute sobre o código                   | Parcial: comparação timing-safe, mas sem rate limit de tentativas de login ainda             |
+| Token roubado do `localStorage` do navegador | Parcial: sem cookie HTTP-only ainda, mas o XSS que facilitava a leitura foi corrigido (§8.5) |
+| Enumeração de emails do workspace            | Resolvido: o código é conferido antes de procurar o usuário                                  |
+| Exposição de emails do workspace             | Resolvido: `GET /api/users` foi removido; o login valida o email no servidor                 |
+| Segredos publicados no repositório           | Resolvido no arquivo; **rotacionar `AUTH_ACCESS_CODE` e `AUTH_JWT_SECRET`** (§8.6)           |
 
 ## 7. Próximos passos sugeridos
 
+- **Rotacionar `AUTH_ACCESS_CODE` e `AUTH_JWT_SECRET`** — os dois foram publicados no histórico do git (§8.6). Prioridade máxima.
 - Middleware de rate limit específico para `POST /api/auth/login` (frustrar força bruta).
-- Aplicar `requireAuth` também nas escritas do domínio `entertainment` (hoje `no-sleep-land` não usa auth).
-- Rotacionar `AUTH_ACCESS_CODE`/`AUTH_JWT_SECRET` periodicamente.
-- Guard no boot do front usando `GET /api/auth/me` para não confiar só no `localStorage`.
+- Sessão em cookie HTTP-only com CSRF, para tirar o token do alcance do JavaScript.
+- Escapar dado renderizado por padrão no `no_sleep_land`: hoje a proteção depende de lembrar de chamar `escape_html` em cada campo novo.
+
+---
+
+## 8. Extensão para `entertainment` e `no_sleep_land`
+
+Concluído depois da primeira versão deste documento.
+
+### 8.1 O `requireAuth` de `books` não rodava
+
+`books/routes.js` registrava as escritas **depois** de `create_domain_routes`:
+
+```js
+const router = create_domain_routes(controller, { '/stats': controller.get_stats });
+router.post('/', require_auth, controller.create); // inalcançável
+```
+
+O Express casa a **primeira** camada registrada no path, e a factory já tinha registrado `POST /`, `PATCH /:id` e `DELETE /:id` sem middleware. A proteção virava código morto: `POST /api/books` sem token caía direto na validação do Zod (`400`) em vez de receber `401`.
+
+Correção: a factory passou a aceitar `write_middlewares`, aplicados no momento do registro.
+
+```js
+const router = create_domain_routes(controller, {
+  extra_get_routes: { '/stats': controller.get_stats },
+  write_middlewares: [require_auth],
+});
+```
+
+**Regra:** middleware de rota se define na factory. Reescrever `router.post(...)` depois dela não tem efeito.
+
+### 8.2 Escritas de `entertainment` protegidas
+
+O `no_sleep_land` só escrevia com o header `X-User-Id`, que o backend nunca leu. As quatro escritas agora exigem sessão:
+
+| Rota                                  | Sem token |
+| ------------------------------------- | --------- |
+| `POST /api/entertainment`             | 401       |
+| `PATCH /api/entertainment/:id`        | 401       |
+| `PATCH /api/entertainment/:id/status` | 401       |
+| `DELETE /api/entertainment/:id`       | 401       |
+
+Os `GET` (`/`, `/all`, `/options`, `/:id`) continuam públicos.
+
+### 8.3 Ordem das checagens no login
+
+O código é validado **antes** de procurar o usuário no workspace. Na ordem antiga, email inexistente respondia `"Esse email não está no arquivo."` e email existente respondia `"O código não confere."` — o par permitia enumerar quem tem acesso ao workspace sem nunca saber o código. As duas mensagens continuam distintas, porque só importam para quem já provou conhecer o segredo.
+
+### 8.4 Stack trace fora da resposta
+
+`error_handler` devolvia `err.stack` no corpo JSON em desenvolvimento. A pilha foi para o log do servidor (`console.error`), e a resposta ficou com `error`, `message` e `code`.
+
+### 8.5 Por que o XSS do front era problema da auth
+
+A tabela da seção 6 marca "token roubado do `localStorage`" como **não resolvido**, e continua sendo: a correção de raiz é cookie HTTP-only com CSRF, fora do desenho atual. O que mudou foi o caminho mais provável até o token.
+
+O `no_sleep_land` monta as views em template literals injetados por `innerHTML` (`src/pages/detail.js:27`). Em `src/views/detail.js`, quase todo campo passa por `escape_html` — menos `studios` e `tags`, interpolados crus:
+
+```js
+${item.studios.join(", ")}  // sem escape_html
+```
+
+`.join()` só concatena com vírgula, não escapa. Um valor de plataforma como `<img src=x onerror=...>` virava nó executável no navegador de quem abrisse a página, e como o token vive no `localStorage`, o script lia a sessão e chamava as escritas autenticadas em nome de quem estivesse logado.
+
+Não era hipótese distante: `studios` e `tags` são campos de escrita do CMS, e o Notion é caminho de escrita **sem passar pela API** — dá para editar a database pela interface do Notion, onde não há `require_auth` nem validação de Zod. Como o app é público para leitura, qualquer visitante executava o que estivesse nesses campos.
+
+A correção foi aplicar `escape_html` no resultado do `join`, mantendo o padrão das outras linhas da view:
+
+```js
+${escape_html(item.studios.join(", "))}
+${escape_html(item.tags.join(", "))}
+```
+
+**O limite do que a auth garante:** o XSS era um buraco no _client_, e nenhuma validação de token no servidor o fecha. Escapar dado renderizado é requisito do front, não complemento da auth. O que a autenticação faz é conter o estrago — mesmo com script rodando, quem não tem token continua receendo `401` nas escritas, e `AUTH_ACCESS_CODE` permanece inacessível ao navegador.
+
+### 8.6 Segredos em arquivo versionado
+
+`AUTH_ACCESS_CODE` e `AUTH_JWT_SECRET` reais estavam escritos neste arquivo, que é rastreado pelo git, e entraram no commit `ab417c5` de um repositório público. foram redigidos aqui, mas continuam no histórico: os dois precisam ser rotacionados, e o ideal é reescrever o histórico.
+
+O efeito de cada um vazar é diferente:
+
+| Segredo vazado     | O que o atacante ganha                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `AUTH_ACCESS_CODE` | Faz login direto e obtém token: acesso total às escritas                               |
+| `AUTH_JWT_SECRET`  | Forja token para **qualquer** `sub`, sem passar pelo login nem pela consulta ao Notion |
+
+O `AUTH_JWT_SECRET` é o mais grave: como a verificação é HMAC, de posse dele o atacante monta `header.payload.assinatura` com o `sub` que quiser, e o backend aceita como sessão válida. Rotacionar só o código de acesso não fecha isso.

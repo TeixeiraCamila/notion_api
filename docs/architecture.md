@@ -15,7 +15,6 @@ lib/
     ├── index.js                  ← Registro de domínios + getDomainsInfo()
     ├── shared/
     │   ├── validation.js         ← formatZodError (centralizado)
-    │   └── users.js              ← Rota /api/users (usa client de books/entertainment)
     ├── books/                    ← Domínio de livros
     │   ├── service.js            ← createDomainService + extensões
     │   ├── controller.js         ← createDomainController + getStats

@@ -33,7 +33,7 @@ Retorna informações da API: versão, status e domínios ativos.
   "domains": [
     { "name": "books", "active": true },
     { "name": "entertainment", "active": true },
-    { "name": "users", "active": true }
+    { "name": "auth", "active": true }
   ]
 }
 ```
@@ -589,8 +589,9 @@ curl -X PATCH http://localhost:3000/api/entertainment/... \
 
 ### `PATCH /api/entertainment/:id/status`: Atualizar apenas o status
 
-Define o `Status` de um item. Pensada para ser consumida por qualquer front: sem
-autenticação, corpo estrito e valores validados contra o schema real do Notion.
+Define o `Status` de um item. Corpo estrito e valores validados contra o schema real do Notion.
+
+**Requer autenticação** (`Authorization: Bearer <token>`), como as demais escritas.
 
 **Path Parameters:**
 
@@ -657,83 +658,6 @@ Soft delete (arquiva no Notion).
 
 ---
 
-## Users
-
-Base: `/api/users`
-
-> **Nota:** O domínio users usa o client de `books` (ou `entertainment` como fallback). Não tem integração própria.
-
-### `GET /api/users`: Listar usuários
-
-Lista todos os usuários do workspace Notion.
-
-**Query Parameters:**
-
-| Param          | Tipo   | Obrigatório | Descrição                   |
-| -------------- | ------ | ----------- | --------------------------- |
-| `page_size`    | number | Não         | Itens por página (máx: 100) |
-| `start_cursor` | string | Não         | Cursor de paginação         |
-
-**Request:**
-
-```bash
-curl http://localhost:3000/api/users
-```
-
-**Response `200`:**
-
-```json
-{
-  "results": [
-    {
-      "object": "user",
-      "id": "user-id-...",
-      "type": "person",
-      "name": "Camila",
-      "person": { "email": "camila@example.com" },
-      "avatar_url": "https://..."
-    }
-  ],
-  "has_more": false,
-  "next_cursor": null
-}
-```
-
----
-
-### `GET /api/users/:id`: Buscar usuário por ID
-
-**Path Parameters:**
-
-| Param | Tipo   | Descrição            |
-| ----- | ------ | -------------------- |
-| `id`  | string | ID do usuário Notion |
-
-**Response `200`:**
-
-```json
-{
-  "object": "user",
-  "id": "user-id-...",
-  "type": "person",
-  "name": "Camila",
-  "person": { "email": "camila@example.com" },
-  "avatar_url": "https://...",
-  "workspace_name": "My Workspace"
-}
-```
-
-**Response `404`:**
-
-```json
-{
-  "error": "Usuário não encontrado",
-  "message": "..."
-}
-```
-
----
-
 ## Formatação de Erros
 
 ### Erros de validação (400)
@@ -784,7 +708,7 @@ Mapeados automaticamente via `mapNotionError`:
 {
   "error": "Rota não encontrada",
   "message": "A rota /api/invalido não existe",
-  "availableRoutes": ["/api/books", "/api/entertainment", "/api/users"]
+  "availableRoutes": ["/api/books", "/api/entertainment", "/api/auth"]
 }
 ```
 
@@ -792,9 +716,11 @@ Mapeados automaticamente via `mapNotionError`:
 
 ## Autenticação
 
-A API utiliza header `X-User-Id` nas rotas de escrita do domínio de entretenimento (create/update/delete). O ID do usuário é obtido via `GET /api/users`.
+As rotas de escrita (`POST`, `PATCH`, `DELETE`) de `books` e `entertainment` exigem header `Authorization: Bearer <token>`. O token sai de `POST /api/auth/login` com `{ "email": "...", "codigo": "..." }` e vale 30 dias. Sem token ou com token inválido, a resposta é `401`.
 
 Rotas de leitura (GET) são **públicas**: não requerem autenticação.
+
+> O header `X-User-Id` aparece em versões antigas desta documentação. Ele nunca foi implementado no backend — use `Authorization: Bearer`.
 
 ---
 

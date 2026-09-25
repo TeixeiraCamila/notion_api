@@ -168,17 +168,10 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 
 ### Auth `/api/auth`
 
-| Method | Route    | Description                                          |
-| ------ | -------- | ---------------------------------------------------- |
-| POST   | `/login` | Sign in with email/name + access code, returns a JWT |
-| GET    | `/me`    | Current session identity (requires Bearer token)     |
-
-### Users `/api/users`
-
-| Method | Route  | Description          |
-| ------ | ------ | -------------------- |
-| GET    | `/`    | List workspace users |
-| GET    | `/:id` | User details         |
+| Method | Route    | Description                                      |
+| ------ | -------- | ------------------------------------------------ |
+| POST   | `/login` | Sign in with email + access code, returns a JWT  |
+| GET    | `/me`    | Current session identity (requires Bearer token) |
 
 ### System
 
@@ -260,7 +253,7 @@ The Notion database must contain the properties mapped in `mappers.js`:
 
 ## Authentication
 
-Sign in happens at `POST /api/auth/login`: the API matches the email (or name) against a real `person` user in the Notion workspace, then compares the submitted code with `AUTH_ACCESS_CODE` using a timing-safe comparison. On success it returns a signed JWT (30-day expiry, HMAC via node:crypto, no extra dependencies).
+Sign in happens at `POST /api/auth/login`: the API matches the email against a real `person` user in the Notion workspace, then compares the submitted code with `AUTH_ACCESS_CODE` using a timing-safe comparison. On success it returns a signed JWT (30-day expiry, HMAC via node:crypto, no extra dependencies).
 
 Write routes on the books domain (`POST`, `PATCH`, `DELETE`) require a valid `Authorization: Bearer <token>`. Read routes stay public. Guests and invalid tokens get a 401 `AUTHENTICATION_ERROR`.
 
