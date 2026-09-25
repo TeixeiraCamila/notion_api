@@ -107,14 +107,6 @@ if (entertainment_domain) {
   console.log('🔗 Rotas [/api/entertainment] registradas');
 }
 
-// Registra rotas de usuários (compartilhadas) se ao menos um domínio estiver ativo
-if (books_domain || entertainment_domain) {
-  const users_module = await import('./lib/domains/shared/users.js');
-  const users_router = users_module.default.router || users_module.default;
-  app.use('/api/users', users_router);
-  console.log('🔗 Rotas [/api/users] registradas');
-}
-
 // Registra rotas de autenticação se AUTH_ACCESS_CODE + AUTH_JWT_SECRET estiverem no .env
 if (process.env.AUTH_ACCESS_CODE && process.env.AUTH_JWT_SECRET) {
   const auth_router = (await import('./lib/domains/auth/routes.js')).default;
