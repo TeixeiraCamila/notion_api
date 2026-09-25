@@ -587,6 +587,61 @@ curl -X PATCH http://localhost:3000/api/entertainment/... \
 
 ---
 
+### `PATCH /api/entertainment/:id/status`: Atualizar apenas o status
+
+Define o `Status` de um item. Pensada para ser consumida por qualquer front: sem
+autenticação, corpo estrito e valores validados contra o schema real do Notion.
+
+**Path Parameters:**
+
+| Param | Tipo   | Descrição           |
+| ----- | ------ | ------------------- |
+| `id`  | string | ID da página Notion |
+
+**Request Body (JSON):**
+
+| Campo    | Tipo   | Obrigatório | Descrição                                       |
+| -------- | ------ | ----------- | ----------------------------------------------- |
+| `status` | string | Sim         | Nome exato de uma opção da propriedade `Status` |
+
+**Request:**
+
+```bash
+curl -X PATCH http://localhost:3000/api/entertainment/.../status \
+  -H "Content-Type: application/json" \
+  -d '{"status": "Watching"}'
+```
+
+**Response `200`:** o item completo mapeado, no mesmo formato do `PATCH /:id`.
+
+> **Garantia:** num `200`, o campo `status` está sempre presente e não vazio, e
+> corresponde a uma das opções da propriedade `Status` no Notion. O valor devolvido é
+> o eco do Notion no momento da escrita, não o valor enviado — o front pode usá-lo
+> para atualizar o estado local sem refazer `GET /:id`.
+>
+> Por isso o corpo **não aceita `null`**: isso zeraria o status no Notion e a resposta
+> viria sem o campo. Para limpar o status, use `PATCH /api/entertainment/:id` com
+> `{"status": null}`.
+
+**Erros:**
+
+| Situação                           | Status | `message`                                                         |
+| ---------------------------------- | ------ | ----------------------------------------------------------------- |
+| `status` ausente                   | `400`  | `Status é obrigatório`                                            |
+| `status` em branco                 | `400`  | `Status não pode ser vazio`                                       |
+| Campos extras no corpo             | `400`  | `Esta rota aceita apenas o campo "status". …`                     |
+| Valor fora das opções do Notion    | `400`  | `Status inválido: "Foo". Valores aceitos: …`                      |
+| `id` malformado (não é UUID)       | `400`  | `path failed validation: …`                                       |
+| `id` válido e inexistente          | `404`  | `Entretenimento não encontrado`                                   |
+| Sem propriedade `Status` no Notion | `500`  | `Propriedade Status não encontrada no database de entretenimento` |
+
+Para descobrir os valores válidos: `GET /api/entertainment/options` → chave `Status`.
+
+> **CORS:** um front em domínio novo precisa ser liberado em `CORS_ORIGINS`
+> (`server.js`). As origens já atendidas estão fixas no código.
+
+---
+
 ### `DELETE /api/entertainment/:id`: Arquivar item
 
 Soft delete (arquiva no Notion).

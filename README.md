@@ -155,15 +155,16 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 
 ### Entertainment `/api/entertainment`
 
-| Method | Route      | Description            |
-| ------ | ---------- | ---------------------- |
-| GET    | `/`        | List items (paginated) |
-| GET    | `/all`     | All items              |
-| GET    | `/options` | Database options       |
-| GET    | `/:id`     | Item details           |
-| POST   | `/`        | Create item            |
-| PATCH  | `/:id`     | Update item            |
-| DELETE | `/:id`     | Archive item           |
+| Method | Route         | Description            |
+| ------ | ------------- | ---------------------- |
+| GET    | `/`           | List items (paginated) |
+| GET    | `/all`        | All items              |
+| GET    | `/options`    | Database options       |
+| GET    | `/:id`        | Item details           |
+| POST   | `/`           | Create item            |
+| PATCH  | `/:id`        | Update item            |
+| PATCH  | `/:id/status` | Update item status     |
+| DELETE | `/:id`        | Archive item           |
 
 ### Auth `/api/auth`
 
