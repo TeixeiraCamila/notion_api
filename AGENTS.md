@@ -78,7 +78,9 @@ Regras:
 - Usuários do workspace Notion **não aceitam campos personalizados**: não dá para guardar senha/código neles. Por isso o login confere o email contra `notion.users.list()` e o código contra `AUTH_ACCESS_CODE`.
 - Rate limit é por domínio de integração; para chamadas de usuário, usar o mesmo domínio que alimenta `getUserClient()` (books → entertainment), não criar bucket novo.
 - Cache em memória **não sobrevive a cold start** na Vercel: daí tokens stateless (JWT), nunca sessão em memória.
-- Erros de lint pré-existentes em `lib/domains/books/service.js` (variável `domain` e `fetchAllBooks` não definidos): não introduzidos por edições recentes, corrigir com cuidado. Nota de runtime: `getBookStats()` chama `fetchAllBooks` → `GET /api/books/stats` retorna 500; o `fetchAll` da factory já está no escopo do módulo (via destructuring) e é a substituição óbvia.
+- O Express casa a **primeira** camada registrada no path: rota GET fixa registrada **depois** de `/:id` é código morto. Por isso `/stats` entra em `extra_get_routes` (`create_domain_routes`), nunca em `router.get()` avulso depois da factory.
+- `get_book_stats` usa `fetch_all()` da factory (já no escopo do módulo via destructuring em `books/service.js`). Historicamente chamou `fetchAllBooks`, que não existe, e `GET /api/books/stats` respondia 500. Corrigido — não reintroduzir o nome.
+- `book_id_param_schema` (books e entertainment) aceita qualquer string: um id inválido gera 400 com a mensagem do Notion em inglês, o que fura a regra de erro em pt-BR. Pendente: trocar por `z.uuid()`.
 - `error_handler` **não** devolve `err.stack` no corpo da resposta (a pilha vai para o `console.error`). Não reintroduzir: em resposta JSON ela entrega ao cliente os caminhos do projeto.
 
 ## Segredos
