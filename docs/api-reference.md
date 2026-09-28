@@ -184,7 +184,7 @@ curl http://localhost:3000/api/books/a1b2c3d4-...
   "author": ["Frank Herbert"],
   "status": "Read",
   "totalPages": 688,
-  "currentlyOn": null,
+  "currentPage": null,
   "wasReadIn": ["2024"],
   "startEnd": { "start": "2024-01-15", "end": "2024-02-20" },
   "cover": ["https://..."],
@@ -225,7 +225,7 @@ Cria um novo livro no banco Notion.
 | `author`         | string[]           | Sim         | Lista de autores (mínimo 1)      |
 | `status`         | string \| null     | Não         | Status de leitura                |
 | `totalPages`     | number (int > 0)   | Não         | Total de páginas                 |
-| `currentlyOn`    | number (int ≥ 0)   | Não         | Página atual                     |
+| `currentPage`    | number (int ≥ 0)   | Não         | Página atual                     |
 | `wasReadIn`      | string[]           | Não         | Anos de leitura                  |
 | `startEnd`       | string             | Não         | Data de início (ISO)             |
 | `coverUrl`       | string             | Não         | URL da capa                      |
