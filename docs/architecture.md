@@ -255,6 +255,8 @@ export const { list, getById, fetchAll, create, update, remove, getOptions } = c
   mapProperties: mapItemToNotionProperties,
   buildFilters,
   sort: [{ property: 'Name', direction: 'ascending' }],
+  // Campo de título no objeto do app (padrão: 'name'). Books usa 'title'.
+  titleField: 'name',
 });
 
 // Extensões domain-specific (opcional)

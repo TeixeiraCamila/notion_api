@@ -93,11 +93,11 @@ curl "http://localhost:3000/api/books?status=Read&search=dune&pageSize=10"
   "data": [
     {
       "id": "a1b2c3d4-...",
-      "name": "Duna",
+      "title": "Duna",
       "author": ["Frank Herbert"],
       "status": "Read",
-      "totalPages": 688,
-      "genres": ["Ficção científica"],
+      "pages": { "totalPages": 688, "currentlyPage": null },
+      "genres": ["Science Fiction"],
       "rate": "⭐⭐⭐⭐⭐",
       "wasReadIn": ["2024"],
       "cover": ["https://..."]
@@ -127,7 +127,7 @@ curl http://localhost:3000/api/books/all
 
 ```json
 {
-  "data": [{ "id": "...", "name": "Duna", "status": "Read", "...": "..." }],
+  "data": [{ "id": "...", "title": "Duna", "status": "Read", "...": "..." }],
   "total": 42
 }
 ```
@@ -150,9 +150,8 @@ curl http://localhost:3000/api/books/options
 {
   "Status": ["Read", "Reading", "To be read", "Abandoned"],
   "Rate": ["❤", "⭐", "⭐⭐", "⭐⭐⭐", "⭐⭐⭐⭐", "⭐⭐⭐⭐⭐"],
-  "Tags": ["Ficção científica", "Fantasia", "Romance", "..."],
+  "Genres": ["Fantasy", "Mystery", "Romance", "..."],
   "Type": ["Kindle", "Físico", "Audiobook"],
-  "Quest": ["Desafio 52 livros", "Clássicos"],
   "Atlas": ["Tolkien", "Lovecraft", "..."]
 }
 ```
@@ -180,11 +179,10 @@ curl http://localhost:3000/api/books/a1b2c3d4-...
 ```json
 {
   "id": "a1b2c3d4-...",
-  "name": "Duna",
+  "title": "Duna",
   "author": ["Frank Herbert"],
   "status": "Read",
-  "totalPages": 688,
-  "currentPage": null,
+  "pages": { "totalPages": 688, "currentlyPage": null },
   "wasReadIn": ["2024"],
   "startEnd": { "start": "2024-01-15", "end": "2024-02-20" },
   "cover": ["https://..."],
@@ -193,10 +191,9 @@ curl http://localhost:3000/api/books/a1b2c3d4-...
   "rate": "⭐⭐⭐⭐⭐",
   "iHaveCopy": true,
   "firstPublished": "1965",
-  "genres": ["Ficção científica"],
-  "publishedBy": ["Editora Alpha"],
-  "bookSeries": "Saga de Duna",
-  "quest": ["Desafio 52 livros"],
+  "genres": ["Science Fiction"],
+  "publishedBy": "Editora Alpha",
+  "seriesInfo": { "bookSeries": "Saga de Duna", "volume": 1 },
   "progress": "100%"
 }
 ```
@@ -221,11 +218,10 @@ Cria um novo livro no banco Notion.
 
 | Campo            | Tipo               | Obrigatório | Descrição                        |
 | ---------------- | ------------------ | ----------- | -------------------------------- |
-| `name`           | string             | Sim         | Título do livro                  |
+| `title`          | string             | Sim         | Título do livro                  |
 | `author`         | string[]           | Sim         | Lista de autores (mínimo 1)      |
 | `status`         | string \| null     | Não         | Status de leitura                |
-| `totalPages`     | number (int > 0)   | Não         | Total de páginas                 |
-| `currentPage`    | number (int ≥ 0)   | Não         | Página atual                     |
+| `pages`          | object             | Não         | `{ totalPages, currentlyPage }`  |
 | `wasReadIn`      | string[]           | Não         | Anos de leitura                  |
 | `startEnd`       | string             | Não         | Data de início (ISO)             |
 | `coverUrl`       | string             | Não         | URL da capa                      |
@@ -235,9 +231,8 @@ Cria um novo livro no banco Notion.
 | `iHaveCopy`      | boolean            | Não         | Possui cópia física              |
 | `firstPublished` | string             | Não         | Ano de publicação                |
 | `genres`         | string[]           | Não         | Gêneros                          |
-| `publishedBy`    | string[]           | Não         | Editoras                         |
-| `bookSeries`     | string             | Não         | Nome da série                    |
-| `quest`          | string[]           | Não         | Metas/desafios                   |
+| `publishedBy`    | string             | Não         | Editora                          |
+| `seriesInfo`     | object             | Não         | Série e volume                   |
 
 **Request:**
 
@@ -245,11 +240,11 @@ Cria um novo livro no banco Notion.
 curl -X POST http://localhost:3000/api/books \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "O Nome do Vento",
+    "title": "O Nome do Vento",
     "author": ["Patrick Rothfuss"],
     "status": "To be read",
-    "totalPages": 688,
-    "genres": ["Fantasia"],
+    "pages": { "totalPages": 688 },
+    "genres": ["Fantasy"],
     "iHaveCopy": true
   }'
 ```
@@ -259,11 +254,11 @@ curl -X POST http://localhost:3000/api/books \
 ```json
 {
   "id": "new-page-id-...",
-  "name": "O Nome do Vento",
+  "title": "O Nome do Vento",
   "author": ["Patrick Rothfuss"],
   "status": "To be read",
-  "totalPages": 688,
-  "genres": ["Fantasia"],
+  "pages": { "totalPages": 688, "currentlyPage": null },
+  "genres": ["Fantasy"],
   "iHaveCopy": true
 }
 ```
@@ -305,7 +300,7 @@ curl -X PATCH http://localhost:3000/api/books/a1b2c3d4-... \
 ```json
 {
   "id": "a1b2c3d4-...",
-  "name": "Duna",
+  "title": "Duna",
   "status": "Read",
   "rate": "⭐⭐⭐⭐⭐",
   "..."
@@ -356,7 +351,7 @@ curl http://localhost:3000/api/books/stats
 ```json
 {
   "totalBooks": 42,
-  "currentlyReading": [{ "id": "...", "name": "Neuromancer", "status": "Reading" }],
+  "currentlyReading": [{ "id": "...", "title": "Neuromancer", "status": "Reading" }],
   "statusCounts": {
     "Read": 35,
     "Reading": 3,
@@ -375,8 +370,8 @@ curl http://localhost:3000/api/books/stats
     { "name": "Ursula K. Le Guin", "count": 4 }
   ],
   "topGenres": [
-    { "name": "Ficção científica", "count": 20 },
-    { "name": "Fantasia", "count": 12 }
+    { "name": "Fantasy", "count": 20 },
+    { "name": "Mystery", "count": 12 }
   ],
   "readingsByYear": [
     { "year": 2024, "count": 15, "pages": 5200 },

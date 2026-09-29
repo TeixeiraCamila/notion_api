@@ -198,7 +198,7 @@ curl -X POST http://localhost:3000/api/auth/login \
 curl -X POST http://localhost:3000/api/books \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"name":"The Name of the Wind","author":["Patrick Rothfuss"],"status":"To be read"}'
+  -d '{"title":"The Name of the Wind","author":["Patrick Rothfuss"],"status":"To be read"}'
 
 # List entertainment
 curl http://localhost:3000/api/entertainment
@@ -218,18 +218,18 @@ The Notion database must contain the properties mapped in `mappers.js`:
 | Author                | multi_select | Authors                        |
 | Status                | select       | Reading status                 |
 | Total Pages           | number       | Total pages                    |
-| Currently on          | number       | Current page                   |
+| Currently Page        | number       | Current page                   |
 | Was read in           | multi_select | Reading years                  |
 | Start and End         | date         | Reading period                 |
 | Cover                 | files        | Cover URL                      |
 | Type                  | multi_select | Type (audiobook, kindle, etc.) |
-| Tags                  | multi_select | Genres                         |
+| Genres                | multi_select | Genres                         |
 | Rate                  | select       | Rating                         |
 | Book Series Name      | select       | Series name                    |
+| Volume                | number       | Volume number in the series    |
 | I have a copy of this | checkbox     | Owns a physical copy           |
 | First published in    | select       | Publication year               |
-| Published by          | multi_select | Publisher                      |
-| Quest                 | multi_select | Goals/challenges               |
+| Published by          | select       | Publisher                      |
 | Atlas                 | select       | Literary atlas                 |
 | Progress              | formula      | Computed progress              |
 

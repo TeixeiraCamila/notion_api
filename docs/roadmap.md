@@ -182,7 +182,7 @@ Padrão **Router → Controller → Service → Mapper**, com validação Zod no
 
 ```js
 export function mapPageToBook(page) {
-  /* page.properties → { id, name, status, ... } */
+  /* page.properties → { id, title, status, ... } */
 }
 ```
 
@@ -191,7 +191,7 @@ _Por quê?_ Isola a estrutura do Notion; se o database mudar, muda só aqui.
 **`schema.js`**: validações Zod (create/update/query/params).
 
 ```js
-export const createBookSchema = z.object({ name: z.string().min(1), ... })
+export const createBookSchema = z.object({ title: z.string().min(1), ... })
 export function formatZodError(error) { /* z → { field: [msg] } */ }
 ```
 
