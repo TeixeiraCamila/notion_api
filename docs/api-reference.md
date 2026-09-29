@@ -72,18 +72,25 @@ Lista livros com paginação, busca textual e filtros.
 
 **Query Parameters:**
 
-| Param         | Tipo   | Obrigatório | Descrição                                               |
-| ------------- | ------ | ----------- | ------------------------------------------------------- |
-| `pageSize`    | number | Não         | Itens por página (1–100, padrão: 20)                    |
-| `startCursor` | string | Não         | Cursor de paginação (de resposta anterior)              |
-| `search`      | string | Não         | Busca textual no título                                 |
-| `status`      | string | Não         | Filtra por status (ex: `Read`, `Reading`, `To be read`) |
-| `wasReadIn`   | string | Não         | Filtra por ano de leitura                               |
+| Param         | Tipo               | Obrigatório | Descrição                                               |
+| ------------- | ------------------ | ----------- | ------------------------------------------------------- |
+| `pageSize`    | number             | Não         | Itens por página (1–100, padrão: 20)                    |
+| `startCursor` | string             | Não         | Cursor de paginação (de resposta anterior)              |
+| `search`      | string             | Não         | Busca textual no título                                 |
+| `status`      | string             | Não         | Filtra por status (ex: `Read`, `Reading`, `To be read`) |
+| `wasReadIn`   | string             | Não         | Filtra por ano de leitura                               |
+| `genres`      | string \| string[] | Não         | Filtra por gênero; vários valores formam um OR          |
+
+`genres` aceita a chave repetida ou valores separados por vírgula — `?genres=Fantasy&genres=Horror` e
+`?genres=Fantasy,Horror` são equivalentes. Os nomes são **case-sensitive** e precisam bater exatamente com
+as opções do database (`GET /api/books/options` devolve a lista em `Genres`); gênero desconhecido
+responde `400` em vez de retornar lista vazia.
 
 **Request:**
 
 ```bash
 curl "http://localhost:3000/api/books?status=Read&search=dune&pageSize=10"
+curl "http://localhost:3000/api/books?genres=Fantasy,Horror"
 ```
 
 **Response `200`:**

@@ -189,6 +189,9 @@ curl http://localhost:3000/api/books
 # List with filter
 curl "http://localhost:3000/api/books?status=Reading&search=Harry"
 
+# Filter by genre (comma-separated or repeated key, combined as OR)
+curl "http://localhost:3000/api/books?genres=Fantasy,Horror"
+
 # Sign in
 curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
