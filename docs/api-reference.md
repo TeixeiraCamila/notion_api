@@ -168,7 +168,7 @@ curl http://localhost:3000/api/books/options
   "Status": ["Read", "Reading", "To be read", "Abandoned"],
   "Rate": ["❤", "⭐", "⭐⭐", "⭐⭐⭐", "⭐⭐⭐⭐", "⭐⭐⭐⭐⭐"],
   "Genres": ["Fantasy", "Mystery", "Romance", "..."],
-  "Type": ["Kindle", "Físico", "Audiobook"],
+  "Type": ["Audiobook", "Kindle", "Mangá", "Paper"],
   "Atlas": ["Tolkien", "Lovecraft", "..."]
 }
 ```
@@ -242,7 +242,7 @@ Cria um novo livro no banco Notion.
 | `wasReadIn`      | string[]           | Não         | Anos de leitura                  |
 | `startEnd`       | string             | Não         | Data de início (ISO)             |
 | `coverUrl`       | string             | Não         | URL da capa                      |
-| `type`           | string \| string[] | Não         | Tipo (Kindle, Físico, Audiobook) |
+| `type`           | string \| string[] | Não         | Tipo (Audiobook, Kindle, Mangá, Paper) |
 | `literaryAtlas`  | string             | Não         | Atlas literário                  |
 | `rate`           | string \| null     | Não         | Avaliação                        |
 | `iHaveCopy`      | boolean            | Não         | Possui cópia física              |
