@@ -76,10 +76,18 @@ Lista livros com paginação, busca textual e filtros.
 | ------------- | ------------------ | ----------- | ------------------------------------------------------- |
 | `pageSize`    | number             | Não         | Itens por página (1–100, padrão: 20)                    |
 | `startCursor` | string             | Não         | Cursor de paginação (de resposta anterior)              |
-| `search`      | string             | Não         | Busca textual no título                                 |
+| `search`      | string             | Não         | Busca textual                                         |
+| `searchBy`    | string             | Não         | Campo da busca: `title` (padrão), `author` ou `genre` |
 | `status`      | string             | Não         | Filtra por status (ex: `Read`, `Reading`, `To be read`) |
 | `wasReadIn`   | string             | Não         | Filtra por ano de leitura                               |
 | `genres`      | string \| string[] | Não         | Filtra por gênero; vários valores formam um OR          |
+
+`searchBy` só muda o campo onde `search` é procurado. `title` casa por substring em `Name`;
+`author` e `genre` fazem **match parcial** sobre os valores cadastrados, porque o
+`multi_select` do Notion só compara por igualdade — `?search=fant&searchBy=genre` traz os
+livros de *Fantasy* e de *Ficção Fantástica*. Busca por autor/gênero sem nenhuma
+correspondência responde `200` com `data: []`, sem gastar chamada ao Notion. Valor fora de
+`title|author|genre` responde `400`. Sem `searchBy`, vale `title`.
 
 `genres` aceita a chave repetida ou valores separados por vírgula — `?genres=Fantasy&genres=Horror` e
 `?genres=Fantasy,Horror` são equivalentes. Os nomes são **case-sensitive** e precisam bater exatamente com
@@ -91,6 +99,8 @@ responde `400` em vez de retornar lista vazia.
 ```bash
 curl "http://localhost:3000/api/books?status=Read&search=dune&pageSize=10"
 curl "http://localhost:3000/api/books?genres=Fantasy,Horror"
+curl "http://localhost:3000/api/books?search=herbert&searchBy=author"
+curl "http://localhost:3000/api/books?search=fant&searchBy=genre"
 ```
 
 **Response `200`:**
