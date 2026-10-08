@@ -107,6 +107,14 @@ if (entertainment_domain) {
   console.log('🔗 Rotas [/api/entertainment] registradas');
 }
 
+// Registra rotas do domínio finances sob /api/finances (raiz é página com child databases)
+const finances_domain = get_client('finances');
+if (finances_domain) {
+  const finances_router = (await import('./lib/domains/finances/routes.js')).default;
+  app.use('/api/finances', finances_router);
+  console.log('🔗 Rotas [/api/finances] registradas');
+}
+
 // Registra rotas de autenticação se AUTH_ACCESS_CODE + AUTH_JWT_SECRET estiverem no .env
 if (process.env.AUTH_ACCESS_CODE && process.env.AUTH_JWT_SECRET) {
   const auth_router = (await import('./lib/domains/auth/routes.js')).default;
