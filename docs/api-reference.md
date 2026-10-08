@@ -1,6 +1,6 @@
 # API Reference
 
-REST API unificada para **Books** e **Entertainment** usando Notion como CMS.
+REST API unificada para **Books**, **Entertainment** e **Finances** usando Notion como CMS.
 
 **Base URL (local):** `http://localhost:3000`
 
@@ -11,6 +11,7 @@ REST API unificada para **Books** e **Entertainment** usando Notion como CMS.
 - [Sistema](#sistema)
 - [Books](#books)
 - [Entertainment](#entertainment)
+- [Finances](#finances)
 - [Users](#users)
 - [Formatação de Erros](#formatação-de-erros)
 
@@ -29,10 +30,11 @@ Retorna informações da API: versão, status e domínios ativos.
   "name": "Notion API Unificada",
   "version": "1.0.0",
   "status": "online",
-  "activeDomains": ["books", "entertainment"],
+  "activeDomains": ["books", "entertainment", "finances"],
   "domains": [
     { "name": "books", "active": true },
     { "name": "entertainment", "active": true },
+    { "name": "finances", "active": true },
     { "name": "auth", "active": true }
   ]
 }
@@ -76,8 +78,8 @@ Lista livros com paginação, busca textual e filtros.
 | ------------- | ------------------ | ----------- | ------------------------------------------------------- |
 | `pageSize`    | number             | Não         | Itens por página (1–100, padrão: 20)                    |
 | `startCursor` | string             | Não         | Cursor de paginação (de resposta anterior)              |
-| `search`      | string             | Não         | Busca textual                                         |
-| `searchBy`    | string             | Não         | Campo da busca: `title` (padrão), `author` ou `genre` |
+| `search`      | string             | Não         | Busca textual                                           |
+| `searchBy`    | string             | Não         | Campo da busca: `title` (padrão), `author` ou `genre`   |
 | `status`      | string             | Não         | Filtra por status (ex: `Read`, `Reading`, `To be read`) |
 | `wasReadIn`   | string             | Não         | Filtra por ano de leitura                               |
 | `genres`      | string \| string[] | Não         | Filtra por gênero; vários valores formam um OR          |
@@ -85,7 +87,7 @@ Lista livros com paginação, busca textual e filtros.
 `searchBy` só muda o campo onde `search` é procurado. `title` casa por substring em `Name`;
 `author` e `genre` fazem **match parcial** sobre os valores cadastrados, porque o
 `multi_select` do Notion só compara por igualdade — `?search=fant&searchBy=genre` traz os
-livros de *Fantasy* e de *Ficção Fantástica*. Busca por autor/gênero sem nenhuma
+livros de _Fantasy_ e de _Ficção Fantástica_. Busca por autor/gênero sem nenhuma
 correspondência responde `200` com `data: []`, sem gastar chamada ao Notion. Valor fora de
 `title|author|genre` responde `400`. Sem `searchBy`, vale `title`.
 
@@ -233,23 +235,23 @@ Cria um novo livro no banco Notion.
 
 **Request Body (JSON):**
 
-| Campo            | Tipo               | Obrigatório | Descrição                        |
-| ---------------- | ------------------ | ----------- | -------------------------------- |
-| `title`          | string             | Sim         | Título do livro                  |
-| `author`         | string[]           | Sim         | Lista de autores (mínimo 1)      |
-| `status`         | string \| null     | Não         | Status de leitura                |
-| `pages`          | object             | Não         | `{ totalPages, currentlyPage }`  |
-| `wasReadIn`      | string[]           | Não         | Anos de leitura                  |
-| `startEnd`       | string             | Não         | Data de início (ISO)             |
-| `coverUrl`       | string             | Não         | URL da capa                      |
+| Campo            | Tipo               | Obrigatório | Descrição                              |
+| ---------------- | ------------------ | ----------- | -------------------------------------- |
+| `title`          | string             | Sim         | Título do livro                        |
+| `author`         | string[]           | Sim         | Lista de autores (mínimo 1)            |
+| `status`         | string \| null     | Não         | Status de leitura                      |
+| `pages`          | object             | Não         | `{ totalPages, currentlyPage }`        |
+| `wasReadIn`      | string[]           | Não         | Anos de leitura                        |
+| `startEnd`       | string             | Não         | Data de início (ISO)                   |
+| `coverUrl`       | string             | Não         | URL da capa                            |
 | `type`           | string \| string[] | Não         | Tipo (Audiobook, Kindle, Mangá, Paper) |
-| `literaryAtlas`  | string             | Não         | Atlas literário                  |
-| `rate`           | string \| null     | Não         | Avaliação                        |
-| `iHaveCopy`      | boolean            | Não         | Possui cópia física              |
-| `firstPublished` | string             | Não         | Ano de publicação                |
-| `genres`         | string[]           | Não         | Gêneros                          |
-| `publishedBy`    | string             | Não         | Editora                          |
-| `seriesInfo`     | object             | Não         | Série e volume                   |
+| `literaryAtlas`  | string             | Não         | Atlas literário                        |
+| `rate`           | string \| null     | Não         | Avaliação                              |
+| `iHaveCopy`      | boolean            | Não         | Possui cópia física                    |
+| `firstPublished` | string             | Não         | Ano de publicação                      |
+| `genres`         | string[]           | Não         | Gêneros                                |
+| `publishedBy`    | string             | Não         | Editora                                |
+| `seriesInfo`     | object             | Não         | Série e volume                         |
 
 **Request:**
 
@@ -670,6 +672,246 @@ Soft delete (arquiva no Notion).
 
 ---
 
+## Finances
+
+Base: `/api/finances`
+
+A env `NOTION_FINANCES_DATABASE_ID` aponta para uma **página** (raiz), não para um database. Na primeira chamada o service descobre os child databases por nome e cacheia o mapa (`finances:databases`). Cada recurso é um database filho: `expenses`, `incomes`, `transfers`, `accounts`, `categories`.
+
+**Método de pagamento não existe como campo.** A despesa referencia uma conta (`conta`) e o método deriva do `Tipo` dela (Débito ou Crédito). Fatura de cartão é uma transferência banco → cartão.
+
+Chaves de escrita (`POST`/`PATCH`/`DELETE`) em expenses, incomes e transfers exigem `Authorization: Bearer <token>`; accounts e categories são somente leitura.
+
+### `GET /api/finances`
+
+Índice dos sub-recursos do domínio.
+
+**Response `200`:**
+
+```json
+{
+  "data": {
+    "resources": ["expenses", "incomes", "transfers", "accounts", "categories"],
+    "cartao": "/api/finances/cartao"
+  }
+}
+```
+
+---
+
+### `GET /api/finances/cartao`: limite por cartão
+
+Limite, consumo, disponível e fatura do mês por cartão (contas `Tipo=Crédito`). Cada despesa lançada no cartão reduz `disponivel`; uma transferência banco → cartão (pagamento de fatura) devolve o limite.
+
+**Query Parameters:**
+
+| Param | Tipo   | Obrigatório | Descrição                                    |
+| ----- | ------ | ----------- | -------------------------------------------- |
+| `mes` | string | Não         | Fatura do mês: `AAAA-MM` (padrão: mês atual) |
+
+**Request:**
+
+```bash
+curl "http://localhost:3000/api/finances/cartao?mes=2026-10"
+```
+
+**Response `200`:**
+
+```json
+{
+  "data": [
+    {
+      "id": "3f1c...",
+      "nome": "Papi",
+      "limite": 8700,
+      "usado": 1100,
+      "disponivel": 7600,
+      "faturaDoMes": 412.5
+    }
+  ]
+}
+```
+
+Fórmulas: `usado = max(0, despesas − transferências recebidas)`, `disponivel = max(0, limite − usado)`, `faturaDoMes = soma das despesas cujo paymentDate cai no mês` (somadas no campo `usado` quando não pagas).
+
+---
+
+### Expenses `/api/finances/expenses`
+
+`conta` e cada item de `categoria` aceitam **id OU nome** — `"conta":"Papi"` resolve para o id na hora da escrita. `compra` é a self-relation das parcelas de uma compra (o Notion exporta e reciprociza os dois lados); `N Parcela`/`Total de Parcelas` guardam a contagem.
+
+#### `GET /api/finances/expenses`: listar despesas
+
+**Query Parameters:**
+
+| Param          | Tipo                  | Obrigatório | Descrição                                                    |
+| -------------- | --------------------- | ----------- | ------------------------------------------------------------ |
+| `pageSize`     | number                | Não         | Itens por página (1–100, padrão: 20)                         |
+| `startCursor`  | string                | Não         | Cursor de paginação                                          |
+| `metodo`       | `debito` or `credito` | Não         | Filtra pelo `Tipo` das contas (não existe campo Método)      |
+| `conta`        | string                | Não         | Filtra por conta (id ou nome)                                |
+| `categoria`    | string or string[]    | Não         | Filtra por categoria; vírgula ou chave repetida formam um OR |
+| `de`           | string                | Não         | Janela inicial de `paymentDate` (AAAA-MM-DD)                 |
+| `ate`          | string                | Não         | Janela final de `paymentDate` (AAAA-MM-DD)                   |
+| `semCategoria` | boolean               | Não         | `true` traz apenas despesas sem categoria (`is_empty`)       |
+
+A listagem ordena por `Payment Date` decrescente. `metodo` com nenhuma conta do tipo pedido responde `200` com `data: []` sem chamada ao Notion.
+
+**Response `200`:** padrão `{ data, pagination }`, cada item:
+
+```json
+{
+  "id": "3f1c...",
+  "name": "Mercado",
+  "amount": 137.5,
+  "paymentDate": "2026-10-06",
+  "date": "2026-10-06",
+  "conta": "3f1c...",
+  "categoria": [],
+  "compra": ["3f1c...", "3f1c..."],
+  "parcelaAtual": 1,
+  "totalDeParcelas": 4,
+  "contaData": { "id": "3f1c...", "name": "Papi", "tipo": "Crédito" },
+  "categoriasData": [{ "id": "3f1c...", "name": "Mercado" }],
+  "compraData": [
+    {
+      "id": "3f1c...",
+      "name": "Mercado",
+      "amount": 137.5,
+      "paymentDate": "2026-10-13",
+      "conta": "3f1c...",
+      "categoria": [],
+      "compra": ["3f1c..."],
+      "parcelaAtual": 2,
+      "totalDeParcelas": 4
+    }
+  ]
+}
+```
+
+`contaData`/`categoriasData`/`compraData` trazem os objetos **completos** das relações (`conta`/`categoria`/`compra` continuam com os ids). Campos sempre presentes: `contaData` é `null` quando a despesa não tem conta, `categoriasData`/`compraData` são `[]` sem categorias/parcelas irmãs. `compraData` embute as parcelas num único nível (sem campos expandidos), evitando recursão infinita na self-relation.
+
+Linha sem título no Notion vem com `name: null` mas **continua nos somatórios** (nunca some do balanço por causa de filtro de listagem).
+
+#### `POST /api/finances/expenses`: criar despesa
+
+**Requer autenticação** (`Authorization: Bearer <token>`).
+
+**Request Body (JSON):**
+
+| Campo             | Tipo           | Obrigatório | Descrição                              |
+| ----------------- | -------------- | ----------- | -------------------------------------- |
+| `name`            | string         | Sim         | Nome da despesa                        |
+| `amount`          | number         | Sim         | Valor                                  |
+| `paymentDate`     | string         | Sim         | Data de vencimento (AAAA-MM-DD)        |
+| `date`            | string \| null | Não         | Data da compra                         |
+| `conta`           | string         | Sim         | Id ou nome da conta/cartão             |
+| `categoria`       | string[]       | Não         | Ids ou nomes de categorias             |
+| `compra`          | string[]       | Não         | Ids das parcelas irmãs (self-relation) |
+| `parcelaAtual`    | number         | Não         | Número da parcela                      |
+| `totalDeParcelas` | number         | Não         | Total de parcelas                      |
+
+**Request:**
+
+```bash
+curl -X POST http://localhost:3000/api/finances/expenses \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Mercado","amount":137.5,"paymentDate":"2026-10-06","conta":"Papi","totalDeParcelas":4}'
+```
+
+**Response `201`:** a despesa criada no **top-level** (sem envoltório `data`), com `conta` já como id. Mesmo formato do `GET /:id`.
+
+**Erros:**
+
+| Situação                                       | Status | `message`                                                                                                              |
+| ---------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `name`/`amount`/`paymentDate`/`conta` ausentes | `400`  | `Nome é obrigatório`, `Valor é obrigatório`, `Data de pagamento é obrigatória (use AAAA-MM-DD)`, `Conta é obrigatória` |
+| Conta inexistente                              | `400`  | `Conta não encontrada: X`                                                                                              |
+| Categoria inexistente                          | `400`  | `Categoria não encontrada: X`                                                                                          |
+
+#### `PATCH /api/finances/expenses/:id`: atualizar despesa
+
+Atualização parcial, todos os campos opcionais. `paymentDate: null` limpa a data; `compra: null` limpa a relação. `conta` **não aceita `null`**: a relação é obrigatória e só pode trocar de conta, não sumir.
+
+**Response `200`:** despesa atualizada (top-level).
+
+#### `DELETE /api/finances/expenses/:id`: arquivar despesa
+
+Soft delete (arquiva no Notion).
+
+**Response `200`:**
+
+```json
+{
+  "success": true,
+  "id": "..."
+}
+```
+
+#### `GET /api/finances/expenses/:id`, `/all` e `/options`
+
+Mesmo padrão das demais rotas: `/:id` busca um item, `/all` busca tudo (paginação automática), `/options` devolve as opções de select do database (a primeira chamada dispara o discovery do database filho e custa uma chamada extra ao Notion).
+
+---
+
+### Incomes `/api/finances/incomes`
+
+Receitas. Campos do POST: `name`, `amount`, `date` e `conta` (obrigatórios; `conta` aceita id ou nome). Relação no Notion é `Accounts` (plural). Filtros de listagem: `de`/`ate` (Data), `conta`. Sub-rotas: `/`, `/all`, `/options`, `/:id`, mais `POST`, `PATCH /:id`, `DELETE /:id` (autenticados).
+
+Assim como nas despesas, a resposta traz `conta` (id) **e** `contaData` com o objeto completo da conta (`null` quando sem conta).
+
+**Request:**
+
+```bash
+curl -X POST http://localhost:3000/api/finances/incomes \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Salário","amount":5000,"date":"2026-10-05","conta":"Mami"}'
+```
+
+---
+
+### Transfers `/api/finances/transfers`
+
+Transferência entre contas. Campos do POST: `amount`, `de` e `para` (obrigatórios; aceitam id ou nome), `date` opcional, `name` opcional. Quando `name` não vem, a API monta `"De → Para"` (ex: `Mami → Papi`). Pagar a fatura do cartão é uma transferência banco → cartão. Filtros de listagem: `de`/`ate`, `contaOrigem`, `contaDestino`. Todas as sub-rotas de CRUD, com escritas autenticadas.
+
+---
+
+### Accounts `/api/finances/accounts` (somente leitura)
+
+Referência de contas/cartões, mantida no Notion. Sem `POST`/`PATCH`/`DELETE`. Sub-rotas: `/`, `/all`, `/:id`.
+
+**Response `200`:**
+
+```json
+{
+  "data": [
+    {
+      "id": "3f1c...",
+      "name": "Papi",
+      "tipo": "Crédito",
+      "saldoInicial": null,
+      "limite": 8700,
+      "diaFechamento": null,
+      "diaVencimento": null,
+      "saldo": -1100
+    }
+  ],
+  "pagination": { "pageSize": 20, "hasMore": false, "nextCursor": null }
+}
+```
+
+`saldo` vem da fórmula `Balance` do Notion (`Initial Amount + receitas − despesas ± transferências`). Campos vazios são omitidos da resposta.
+
+---
+
+### Categories `/api/finances/categories` (somente leitura)
+
+Referência de categorias, mantida no Notion. Sub-rotas: `/`, `/all`, `/:id`. Campos: `id`, `name`, `orcamentoMensal` (`Monthly Budget`).
+
+---
+
 ## Formatação de Erros
 
 ### Erros de validação (400)
@@ -720,7 +962,7 @@ Mapeados automaticamente via `mapNotionError`:
 {
   "error": "Rota não encontrada",
   "message": "A rota /api/invalido não existe",
-  "availableRoutes": ["/api/books", "/api/entertainment", "/api/auth"]
+  "availableRoutes": ["/api/books", "/api/entertainment", "/api/finances", "/api/auth"]
 }
 ```
 
@@ -728,7 +970,7 @@ Mapeados automaticamente via `mapNotionError`:
 
 ## Autenticação
 
-As rotas de escrita (`POST`, `PATCH`, `DELETE`) de `books` e `entertainment` exigem header `Authorization: Bearer <token>`. O token sai de `POST /api/auth/login` com `{ "email": "...", "codigo": "..." }` e vale 30 dias. Sem token ou com token inválido, a resposta é `401`.
+As rotas de escrita (`POST`, `PATCH`, `DELETE`) de `books`, `entertainment` e `finances` (expenses/incomes/transfers) exigem header `Authorization: Bearer <token>`. O token sai de `POST /api/auth/login` com `{ "email": "...", "codigo": "..." }` e vale 30 dias. Sem token ou com token inválido, a resposta é `401`.
 
 Rotas de leitura (GET) são **públicas**: não requerem autenticação.
 
@@ -739,7 +981,7 @@ Rotas de leitura (GET) são **públicas**: não requerem autenticação.
 ## Notas
 
 - **Soft delete:** `DELETE` arquiva o registro no Notion, não remove permanentemente
-- **Cache:** respostas são cacheadas por 5 minutos (TTL 300s). Após create/update/delete, o cache do domínio é invalidado
+- **Cache:** respostas são cacheadas por 5 minutos (TTL 300s). Em finances cada recurso tem prefixo próprio (`finances:expenses:*`, `finances:accounts:*`). Após create/update/delete, o cache do domínio é invalidado
 - **Rate limit:** máximo 3 requests/segundo por domínio (limite do Notion). Chamadas excedentes são enfileiradas
 - **Paginação:** use `startCursor` da resposta anterior para buscar a próxima página
 - **Conteúdo de páginas:** a API do Notion suporta blocos de conteúdo, mas as rotas de conteúdo (`/:id/content`) ainda não estão expostas nesta API

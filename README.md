@@ -1,6 +1,6 @@
 # Notion API
 
-Unified REST API that uses Notion as a headless CMS to manage books and entertainment. Each domain runs independently with its own credentials and Notion database.
+Unified REST API that uses Notion as a headless CMS to manage books, entertainment and personal finances. Each domain runs independently with its own credentials. Books and entertainment use one Notion database each; finances reads a page that holds its databases as children.
 
 ## Tech Stack
 
@@ -14,6 +14,8 @@ Unified REST API that uses Notion as a headless CMS to manage books and entertai
 ## Features
 
 - Full CRUD for Books and Entertainment
+- Finance domain: expenses, incomes and transfers ledgers
+- Card credit-limit tracking (`GET /api/finances/cartao`)
 - Cursor-based pagination
 - Search by title and filter by status
 - Smart caching with automatic invalidation
@@ -45,6 +47,13 @@ server.js
         │   └── mappers.js    # Notion ↔ API mapping
         ├── entertainment/    # Entertainment domain
         │   └── ...           # Same structure (100% via factory)
+        ├── finances/         # Finance domain (multi-database)
+        │   ├── routes.js     # Sub-routers + /cartao
+        │   ├── controller.js # Factory controllers + getCartao
+        │   ├── service.js    # Per-resource services + card logic
+        │   ├── schema.js     # Zod schemas (5 resources)
+        │   ├── mappers.js    # Notion ↔ API mapping (5 resources)
+        │   └── discovery.js  # Child database discovery
         ├── auth/             # Auth domain (login + session)
         │   ├── routes.js     # POST /login, GET /me
         │   ├── controller.js # Handlers
@@ -79,6 +88,13 @@ Each domain follows **Router → Controller → Service → Mapper**, with Zod v
 │       │   └── mappers.js
 │       ├── entertainment/ # Entertainment CRUD
 │       │   └── ...        # Same structure (100% via factory)
+│       ├── finances/      # Finances (multi-database)
+│       │   ├── routes.js
+│       │   ├── controller.js
+│       │   ├── service.js
+│       │   ├── schema.js
+│       │   ├── mappers.js
+│       │   └── discovery.js
 │       ├── auth/          # Auth domain (login + JWT session)
 │       │   ├── routes.js
 │       │   ├── controller.js
@@ -90,6 +106,10 @@ Each domain follows **Router → Controller → Service → Mapper**, with Zod v
 │           ├── validation.js # Centralized formatZodError
 │           └── users.js      # Notion user lookups
 ├── .env.example           # Environment variable template
+├── scripts/
+│   ├── notion_export.mjs  # Export any domain's database(s) to JSON
+│   ├── finances_setup.mjs # Apply the finances Notion schema
+│   └── finances_seed.mjs  # Demo accounts and purchases
 ├── package.json
 ├── vercel.json            # Deploy configuration
 └── README.md
@@ -117,6 +137,11 @@ NOTION_BOOKS_DATABASE_ID=...
 # Entertainment database credentials (optional)
 NOTION_ENTERTAINMENT_API_KEY=secret_...
 NOTION_ENTERTAINMENT_DATABASE_ID=...
+
+# Finances credentials (optional). The database ID points to the ROOT PAGE:
+# the child databases are discovered automatically.
+NOTION_FINANCES_API_KEY=secret_...
+NOTION_FINANCES_DATABASE_ID=...
 
 # Auth (enables POST /api/auth/login and protects write routes)
 AUTH_ACCESS_CODE=your-secret-code
@@ -173,6 +198,38 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 | POST   | `/login` | Sign in with email + access code, returns a JWT  |
 | GET    | `/me`    | Current session identity (requires Bearer token) |
 
+### Finances `/api/finances`
+
+The root returns an index of sub-resources. Accounts and categories are read-only; the ledgers support full CRUD. Write routes require auth.
+
+| Method | Route               | Description                                  |
+| ------ | ------------------- | -------------------------------------------- |
+| GET    | `/`                 | Index of sub-resources                       |
+| GET    | `/cartao`           | Card limit per card (`?mes=YYYY-MM`)         |
+| GET    | `/expenses`         | List expenses (paginated, filters)           |
+| GET    | `/expenses/all`     | All expenses                                 |
+| GET    | `/expenses/options` | Expenses database options                    |
+| GET    | `/expenses/:id`     | Expense details                              |
+| POST   | `/expenses`         | Create expense (requires auth)               |
+| PATCH  | `/expenses/:id`     | Update expense (requires auth)               |
+| DELETE | `/expenses/:id`     | Archive expense (requires auth)              |
+| GET    | `/incomes`          | List incomes (same sub-routes as expenses)   |
+| GET    | `/transfers`        | List transfers (same sub-routes as expenses) |
+| GET    | `/accounts`         | List accounts (read-only)                    |
+| GET    | `/accounts/:id`     | Account details                              |
+| GET    | `/categories`       | List categories (read-only)                  |
+| GET    | `/categories/:id`   | Category details                             |
+
+`/accounts` returns the raw Notion data for every account (debit and credit): `tipo`, `limite`, `saldoInicial` and `saldo`, the `Balance` formula that Notion computes from rollups. `/cartao` is a derived view on top of it, calculated by the API and restricted to credit accounts. It answers "how much can I still spend": expenses on the card reduce `disponivel`, and a bank-to-card transfer (invoice payment) gives it back.
+
+```
+usado       = max(0, expenses on card − transfers received)
+disponivel  = max(0, limite − usado)
+faturaDoMes = expenses with paymentDate in the month (?mes=YYYY-MM)
+```
+
+Use `/accounts` to list and inspect accounts; use `/cartao` when the frontend needs a card's usable limit.
+
 ### System
 
 | Method | Route     | Description                        |
@@ -205,11 +262,20 @@ curl -X POST http://localhost:3000/api/books \
 
 # List entertainment
 curl http://localhost:3000/api/entertainment
+
+# Card status
+curl http://localhost:3000/api/finances/cartao
+
+# Create expense on the "Papi" card (authenticated)
+curl -X POST http://localhost:3000/api/finances/expenses \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Supermarket","amount":250.50,"paymentDate":"2026-10-20","conta":"Papi"}'
 ```
 
 ## Database
 
-The system has **no database of its own**. Storage happens through the **Notion API**, which acts as the CMS. Each domain uses a separate Notion database, configured via environment variables.
+The system has **no database of its own**. Storage happens through the **Notion API**, which acts as the CMS. Each domain uses a separate Notion database, configured via environment variables. Finances is the exception: `NOTION_FINANCES_DATABASE_ID` points to a page, and the API discovers the child databases by name on first use (`finances:databases` cache).
 
 ### Books database structure
 
@@ -252,13 +318,24 @@ The Notion database must contain the properties mapped in `mappers.js`:
 | Episodes seen     | number       | Episodes watched                   |
 | Episodes          | number       | Total episodes                     |
 | Cover             | files        | Cover URL                          |
-| Quest             | multi_select | Goals/challenges                   |
+
+### Finances database structure
+
+Five child databases under the root page. Payment method is never stored: it comes from the account `Tipo` (Débito or Crédito), which keeps a single source of truth.
+
+| Database   | Key fields                                                                                                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accounts   | `Account` (title), `Tipo` (Débito or Crédito), `Initial Amount`, `Limite`, `Dia Fechamento`, `Dia Vencimento`, `Balance` (formula)                                            |
+| Expenses   | `Expense` (title), `Amount`, `Payment Date` (due date), `Date` (purchase date), `Account`, `Category`, `Compra` (installment self-relation), `N Parcela`, `Total de Parcelas` |
+| Incomes    | `Income` (title), `Amount`, `Date`, `Accounts`                                                                                                                                |
+| Transfers  | `Transactions` (title), `Amount`, `Date`, `From Account`, `To Account`                                                                                                        |
+| Categories | `Category` (title), `Monthly Budget`                                                                                                                                          |
 
 ## Authentication
 
 Sign in happens at `POST /api/auth/login`: the API matches the email against a real `person` user in the Notion workspace, then compares the submitted code with `AUTH_ACCESS_CODE` using a timing-safe comparison. On success it returns a signed JWT (30-day expiry, HMAC via node:crypto, no extra dependencies).
 
-Write routes on the books domain (`POST`, `PATCH`, `DELETE`) require a valid `Authorization: Bearer <token>`. Read routes stay public. Guests and invalid tokens get a 401 `AUTHENTICATION_ERROR`.
+Write routes (`POST`, `PATCH`, `DELETE`) on books, entertainment and finances require a valid `Authorization: Bearer <token>`. Read routes stay public. Guests and invalid tokens get a 401 `AUTHENTICATION_ERROR`.
 
 Full flow and rationale live in `docs/auth.md`.
 

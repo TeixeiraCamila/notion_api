@@ -27,6 +27,13 @@ lib/
         ├── routes.js
         ├── schema.js
         └── mappers.js
+    └── finances/                 ← Domínio multi-database (a env aponta para uma página)
+        ├── discovery.js          ← Descobre child databases por nome (cache `finances:databases`)
+        ├── mappers.js            ← 5 pares de mapeamento (Expenses, Incomes, Transfers, Accounts, Categories)
+        ├── schema.js             ← Schemas Zod por recurso + /cartao
+        ├── service.js            ← createDomainService por recurso + get_cartao
+        ├── controller.js         ← Controllers da factory + get_cartao_handler
+        └── routes.js             ← Sub-routers por recurso + /cartao
 ```
 
 ## Padrão de Domínio
@@ -82,6 +89,12 @@ createDomainService({
 });
 ```
 
+Opções extras usadas por domínios **multi-recurso** (finances):
+
+- `resource`: entra no prefixo das chaves de cache (`finances:expenses:all`, `finances:accounts:all`) para recursos do mesmo domínio não colidirem
+- `getDatabaseId` (async): resolve o database do recurso em vez de usar o `databaseId` da env. Finances usa a descoberta de child databases
+- `readOnly` (em `createDomainRoutes`): não registra `POST`/`PATCH`/`DELETE` (Accounts e Categories em finances)
+
 ### Configuração do Controller
 
 ```js
@@ -112,7 +125,7 @@ createDomainController(service, {
 ### Estratégia
 
 - **Backend:** `node-cache` com TTL de 300s (5 min)
-- **Chaves:** prefixo de domínio (`books:list_*`, `books:all`, `books:getOptions`)
+- **Chaves:** prefixo de domínio (`books:list_*`, `books:all`, `books:getOptions`). Em domínios multi-recurso (finances) o prefixo leva o recurso: `finances:expenses:*`, `finances:accounts:*`, além do mapa de discovery `finances:databases`
 - **Invalidação:** `clearCache(domainName)` usa `flushByPrefix`: after create/update/delete, todas as chaves do domínio são limpas
 
 ### Limitação no Vercel
@@ -122,7 +135,7 @@ Em serverless (Vercel), cada cold start zera o cache do processo. O cache só é
 ## Rate Limiting
 
 - **Mecanismo:** Token bucket por domínio (3 tokens, refill 3/s)
-- **Chave:** `books`, `entertainment`, `users` (cada domínio = 1 integração Notion = 1 limite de 3 req/s)
+- **Chave:** `books`, `entertainment`, `finances`, `users` (cada domínio = 1 integração Notion = 1 limite de 3 req/s)
 - **Uso:** toda chamada ao Notion passa por `limitedClientCall(domain, fn)`
 - **Fila:** chamadas excedentes aguardam o próximo token em vez de falhar
 
@@ -344,7 +357,7 @@ No painel da Vercel → Settings → Environment Variables, adicionar `NOTION_IT
 
 - **`delete`** é palavra reservada em JS: usar `remove` em toda a cadeia (service → controller → routes)
 - **Sem try/catch nos controllers**: Express 5 captura promises rejeitadas e repassa ao `errorHandler`
-- **Chaves de cache** usam prefixo de domínio: `{domain}:list_*`, `{domain}:all`, `{domain}:getOptions`
+- **Chaves de cache** usam prefixo de domínio: `{domain}:list_*`, `{domain}:all`, `{domain}:getOptions`; domínios multi-recurso incluem o recurso: `{domain}:{resource}:*`
 - **Rate limit** é por domínio (cada API key = 1 bucket)
 - **Soft delete**: Notion não tem hard delete; `archived: true` arquiva a página
 - **Validação** acontece no controller com Zod, antes de chamar o service

@@ -2,7 +2,7 @@
 
 Guia passo a passo para criar uma API REST que usa o **Notion como headless CMS** (sem banco de dados próprio). O exemplo aqui é o domínio **books** (livros), mas o processo é **idêntico para qualquer item**: filmes, séries, receitas, tarefas. Basta trocar o nome do domínio e o mapeamento de propriedades.
 
-> Foi assim que este projeto (`backend__final`) foi construído. Ele tem 2 domínios (books e entertainment); o roadmap descreve o padrão para um domínio, generalizável.
+> Foi assim que este projeto (`backend__final`) foi construído. Ele tem 3 domínios (books e entertainment seguem este padrão 1:1; finances é o caso atípico — a env aponta para uma página e os databases são filhos, ver seção 6).
 
 ---
 
@@ -11,7 +11,7 @@ Guia passo a passo para criar uma API REST que usa o **Notion como headless CMS*
 - **Zero banco de dados**: o Notion é o armazenamento; a API só lê/escreve.
 - **Frontend simples**: quem consome não precisa saber Notion; recebe JSON limpo.
 - **Edição visual**: dados editáveis no Notion sem código.
-- **Neste projeto**: 1 integração (API key) + 1 database por domínio.
+- **Neste projeto**: 1 integração (API key) + 1 database por domínio (finances usa 1 API key + N databases filhos da página raiz)
 
 ### Limitações que o projeto resolve
 
@@ -310,6 +310,8 @@ Para criar um novo domínio (ex.: **movies**):
 6. **`README.md` / docs**: atualize a tabela de rotas e a estrutura de pastas.
 
 > A duplicação entre domínios é intencional nesse roadmap (clareza). Se você tiver 3+ domínios, considere o item 8 do otimizacoes.md: uma **factory genérica** que recebe config (`{ nome, mappers, schema }`) e devolve service/controller/routes prontos.
+
+> **Domínio multi-database (finances):** quando a env `*_DATABASE_ID` aponta para uma **página** em vez de um database, o domínio descobre os child databases por nome (`lib/domains/finances/discovery.js`) e mantém o mapa no cache (`finances:databases`). Cada recurso usa o próprio `createDomainService` com `resource` no prefixo de cache (`finances:expenses:all`), `getDatabaseId` resolvendo o database filho, e recursos somente leitura (Accounts/Categories) montam as rotas com `readOnly: true`. Exemplo funcional: `lib/domains/finances/`.
 
 ---
 
