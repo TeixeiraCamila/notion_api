@@ -1,3 +1,4 @@
+// Entry point: middlewares globais, registro dinâmico de domínios e export do app.
 import dotenv from 'dotenv';
 dotenv.config();
 
