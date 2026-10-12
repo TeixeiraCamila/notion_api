@@ -853,6 +853,20 @@ Soft delete (arquiva no Notion).
 
 Mesmo padrão das demais rotas: `/:id` busca um item, `/all` busca tudo (paginação automática), `/options` devolve as opções de select do database (a primeira chamada dispara o discovery do database filho e custa uma chamada extra ao Notion).
 
+#### `GET /api/finances/expenses/ano/:ano`: despesas do ano
+
+Todas as despesas com `Payment Date` no ano informado, **sem paginação**. `:ano` é um path param no formato `AAAA` (formato diferente → `400` com `Ano inválido (use AAAA)`).
+
+**Request:**
+
+```bash
+curl http://localhost:3000/api/finances/expenses/ano/2026
+```
+
+**Response `200`:** `{ data, total }` — mesmo item enriquecido do `GET /expenses` (`contaData`/`categoriasData`/`compraData`), ordenado por `Payment Date` decrescente. Ano sem despesas responde `200` com `data: []` e `total: 0`.
+
+**Filtro feito no servidor sobre o `fetch_all` cacheado** (pagina tudo uma vez e fatia por `paymentDate.startsWith('AAAA-')`), então não há limite de 20/100 itens nem custo extra de paginação por request.
+
 ---
 
 ### Incomes `/api/finances/incomes`

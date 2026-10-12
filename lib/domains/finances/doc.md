@@ -9,28 +9,29 @@ expandidos sem chamadas extras no front).
 
 ## Arquivos
 
-| Arquivo | O que faz | Exports |
-|---|---|---|
-| `routes.js` | Raiz do domínio: `POST /expenses/installments` e `GET /cartao` + 5 sub-routers | `router` (default) |
-| `controller.js` | 5 controllers da factory + 2 handlers específicos | `expenses_controller`, `incomes_controller`, `transfers_controller`, `accounts_controller`, `categories_controller`, `get_cartao_handler`, `create_expenses_installments_handler` |
-| `service.js` | CRUD por recurso, resolução de ids por nome, enriquecimento, parcelamento e cartão | `accounts_service`, `categories_service`, `expenses_service`, `incomes_service`, `transfers_service`, `get_cartao` |
-| `schema.js` | Schemas Zod de CRUD, queries e cartão/parcelamento | `create/update/list_*` (5 recursos), `create_installments_schema`, `cartao_query_schema`, helpers de id/query |
-| `mappers.js` | Página Notion ↔ objeto, **um par por recurso** | `map_expense_page/to_notion`, `map_income_*`, `map_transfer_*`, `map_account_page`, `map_category_page` |
-| `discovery.js` | Varre a página raiz procurando os child databases (a env aponta para página, não DB) | `descobrir_databases(client, root_id)` |
-| `backup/notion_export.json` | Exportação de segurança (dado, não código) | — |
+| Arquivo                     | O que faz                                                                            | Exports                                                                                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `routes.js`                 | Raiz do domínio: `POST /expenses/installments` e `GET /cartao` + 5 sub-routers       | `router` (default)                                                                                                                                                                                                |
+| `controller.js`             | 5 controllers da factory + 3 handlers específicos                                    | `expenses_controller`, `incomes_controller`, `transfers_controller`, `accounts_controller`, `categories_controller`, `get_cartao_handler`, `create_expenses_installments_handler`, `get_expenses_by_year_handler` |
+| `service.js`                | CRUD por recurso, resolução de ids por nome, enriquecimento, parcelamento e cartão   | `accounts_service`, `categories_service`, `expenses_service`, `incomes_service`, `transfers_service`, `get_cartao`                                                                                                |
+| `schema.js`                 | Schemas Zod de CRUD, queries e cartão/parcelamento                                   | `create/update/list_*` (5 recursos), `create_installments_schema`, `cartao_query_schema`, helpers de id/query                                                                                                     |
+| `mappers.js`                | Página Notion ↔ objeto, **um par por recurso**                                       | `map_expense_page/to_notion`, `map_income_*`, `map_transfer_*`, `map_account_page`, `map_category_page`                                                                                                           |
+| `discovery.js`              | Varre a página raiz procurando os child databases (a env aponta para página, não DB) | `descobrir_databases(client, root_id)`                                                                                                                                                                            |
+| `backup/notion_export.json` | Exportação de segurança (dado, não código)                                           | —                                                                                                                                                                                                                 |
 
 ## Rotas
 
-| Método | Caminho | Auth | Descrição |
-|---|---|---|---|
-| `GET` | `/api/finances/` | não | Índice dos sub-recursos + `/cartao` |
-| `GET` | `/api/finances/cartao` | não | Limite/usado/disponível/fatura por cartão (`?mes=AAAA-MM`) |
-| `POST` | `/api/finances/expenses/installments` | **sim** | Cria N parcelas em lote (ver abaixo) |
-| `GET/POST` | `/api/finances/{expenses,incomes,transfers}` | não / **sim** | CRUD dos 3 recursos com movimento (escritas autenticadas) |
-| `GET` | `/api/finances/{accounts,categories}` | não | Somente leitura (`read_only: true`) — o Notion é a fonte |
-| `GET` | `/api/finances/<recurso>/all` | não | Todos os registros sem paginação |
-| `GET` | `/api/finances/<recurso>/options` | não | Opções de select/status |
-| `PATCH`/`DELETE` | `/api/finances/<recurso>/:id` | **sim** | Atualização / exclusão lógica |
+| Método           | Caminho                                      | Auth          | Descrição                                                         |
+| ---------------- | -------------------------------------------- | ------------- | ----------------------------------------------------------------- |
+| `GET`            | `/api/finances/`                             | não           | Índice dos sub-recursos + `/cartao`                               |
+| `GET`            | `/api/finances/cartao`                       | não           | Limite/usado/disponível/fatura por cartão (`?mes=AAAA-MM`)        |
+| `POST`           | `/api/finances/expenses/installments`        | **sim**       | Cria N parcelas em lote (ver abaixo)                              |
+| `GET`            | `/api/finances/expenses/ano/:ano`            | não           | Despesas com `Payment Date` no ano (`:ano` = AAAA), sem paginação |
+| `GET/POST`       | `/api/finances/{expenses,incomes,transfers}` | não / **sim** | CRUD dos 3 recursos com movimento (escritas autenticadas)         |
+| `GET`            | `/api/finances/{accounts,categories}`        | não           | Somente leitura (`read_only: true`) — o Notion é a fonte          |
+| `GET`            | `/api/finances/<recurso>/all`                | não           | Todos os registros sem paginação                                  |
+| `GET`            | `/api/finances/<recurso>/options`            | não           | Opções de select/status                                           |
+| `PATCH`/`DELETE` | `/api/finances/<recurso>/:id`                | **sim**       | Atualização / exclusão lógica                                     |
 
 ## Como funciona
 
@@ -72,6 +73,12 @@ As relações saem só com ids; `contexto_expenses()` monta Maps id→objeto e
    propaga o erro.
 6. Datas: `somar_meses_com_ultimo_dia` mantém o dia ou clampa no último dia do
    mês (31/01 → 28/02) e soma o `mes_inicial` do tipo de conta.
+
+### Despesas do ano (`GET /expenses/ano/:ano`)
+
+Faz o `fetch_all` em cache (já pagina tudo) e filtra por
+`paymentDate.startsWith('AAAA-')`, enriquecendo igual ao `list` — resposta
+`{ data, total }` sem paginação. Registrada via `extra_get_routes`, antes de `/:id`.
 
 ### Cartão (`GET /cartao`)
 
