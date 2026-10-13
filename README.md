@@ -62,8 +62,7 @@ server.js
         │   ├── middleware.js # requireAuth (Bearer token)
         │   └── token.js      # JWT sign/verify (HMAC)
         └── shared/
-            ├── validation.js # Centralized formatZodError
-            └── users.js      # Shared users domain
+            └── validation.js # Centralized formatZodError
 ```
 
 Each domain follows **Router → Controller → Service → Mapper**, with Zod validation at the controller layer. See `docs/architecture.md`.
@@ -103,8 +102,7 @@ Each domain follows **Router → Controller → Service → Mapper**, with Zod v
 │       │   ├── middleware.js
 │       │   └── token.js
 │       └── shared/
-│           ├── validation.js # Centralized formatZodError
-│           └── users.js      # Notion user lookups
+│           └── validation.js # Centralized formatZodError
 ├── .env.example           # Environment variable template
 ├── scripts/
 │   ├── notion_export.mjs  # Export any domain's database(s) to JSON

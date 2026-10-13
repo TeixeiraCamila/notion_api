@@ -512,7 +512,6 @@ Retorna opções disponíveis para campos `select`, `multi_select` e `status`.
   "episodesSeen": 87,
   "episodes": 87,
   "coverUrl": "https://...",
-  "quest": ["Desafio 100 animes"],
   "createdTime": "2023-01-10T12:00:00.000Z",
   "lastEditedTime": "2023-06-15T18:30:00.000Z"
 }
@@ -538,7 +537,6 @@ Retorna opções disponíveis para campos `select`, `multi_select` e `status`.
 | `episodesSeen`  | number \| null | Não         | Episódios vistos               |
 | `episodes`      | number \| null | Não         | Total de episódios             |
 | `coverUrl`      | string \| null | Não         | URL da capa                    |
-| `quest`         | string[]       | Não         | Metas/desafios                 |
 
 **Request:**
 

@@ -126,7 +126,7 @@ createDomainController(service, {
 
 - **Backend:** `node-cache` com TTL de 300s (5 min)
 - **Chaves:** prefixo de domínio (`books:list_*`, `books:all`, `books:getOptions`). Em domínios multi-recurso (finances) o prefixo leva o recurso: `finances:expenses:*`, `finances:accounts:*`, além do mapa de discovery `finances:databases`
-- **Invalidação:** `clearCache(domainName)` usa `flushByPrefix`: after create/update/delete, todas as chaves do domínio são limpas
+- **Invalidação:** `clear_cache(domain_name)` usa `flush_by_prefix`: após create/update/delete, todas as chaves do domínio são limpas
 
 ### Limitação no Vercel
 
@@ -135,8 +135,8 @@ Em serverless (Vercel), cada cold start zera o cache do processo. O cache só é
 ## Rate Limiting
 
 - **Mecanismo:** Token bucket por domínio (3 tokens, refill 3/s)
-- **Chave:** `books`, `entertainment`, `finances`, `users` (cada domínio = 1 integração Notion = 1 limite de 3 req/s)
-- **Uso:** toda chamada ao Notion passa por `limitedClientCall(domain, fn)`
+- **Chave:** `books`, `entertainment`, `finances` (cada domínio = 1 integração Notion = 1 limite de 3 req/s; o login de auth reusa o bucket de `books`, com fallback `entertainment`)
+- **Uso:** toda chamada ao Notion passa por `limited_client_call(domain, fn)`
 - **Fila:** chamadas excedentes aguardam o próximo token em vez de falhar
 
 Ver detalhes em `docs/rate-limit-notion.md`.

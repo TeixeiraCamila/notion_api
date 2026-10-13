@@ -57,12 +57,12 @@ Regras:
 
 - **ESM** (`"type": "module"`), Express 5, `@notionhq/client`, `node-cache` (TTL 300s), `zod`, `cors`, `dotenv`.
 - Padrão de domínio: **Router → Controller → Service → Mapper**, com validação Zod no controller (domínios CRUD usam `lib/domains/factory.js`; domínios especiais como `auth` sobrescrevem).
-- **Controllers sem try/catch**: o Express 5 repassa rejeições ao `errorHandler` global (`lib/errors.js`). Services lançam `mapNotionError(...)`/classes de erro padronizadas. Exceção pré-existente: `lib/domains/shared/users.js` tem try/catch próprio e devolve erro JSON direto.
+- **Controllers sem try/catch**: o Express 5 repassa rejeições ao `errorHandler` global (`lib/errors.js`). Services lançam `mapNotionError(...)`/classes de erro padronizadas.
 - `server.js` exporta `app` como default (é o entrypoint que o `@vercel/node` usa no deploy); `listen()` só roda se `NODE_ENV !== 'test'` e `VERCEL !== '1'`. Não mover o `export default app`.
-- Toda chamada ao Notion passa por `limitedClientCall(domain, fn)` (rate limiter 3 req/s por integração).
-- Chaves de cache com prefixo do domínio (`books:list_*`); mutações chamam `clearCache(domain)`.
+- Toda chamada ao Notion passa por `limited_client_call(domain, fn)` (rate limiter 3 req/s por integração).
+- Chaves de cache com prefixo do domínio (`books:list_*`); mutações chamam `clear_cache(domain)`.
 - Soft delete via `archived: true` (Notion não tem hard delete): rotas `DELETE` arquivam.
-- Domínio ativo **só com env válida**: `server.js` registra rotas se `getClient(domain)` retornar algo (ou, para `auth`, se `AUTH_ACCESS_CODE` + `AUTH_JWT_SECRET` existirem).
+- Domínio ativo **só com env válida**: `server.js` registra rotas se `get_client(domain)` retornar algo (ou, para `auth`, se `AUTH_ACCESS_CODE` + `AUTH_JWT_SECRET` existirem).
 - Código de produção e **comentários em pt-BR**. Erros retornados ao cliente também em pt-BR.
 - **Idioma da documentação:** `README.md` é o único arquivo em **inglês**; o resto (`docs/`, `AGENTS.md`, comentários) é **pt-BR**. Usar stop-slop ao redigir prosa do README.
 
@@ -76,7 +76,7 @@ Regras:
 ## Gotchas (verificados; não "corrigir" às cegas)
 
 - Usuários do workspace Notion **não aceitam campos personalizados**: não dá para guardar senha/código neles. Por isso o login confere o email contra `notion.users.list()` e o código contra `AUTH_ACCESS_CODE`.
-- Rate limit é por domínio de integração; para chamadas de usuário, usar o mesmo domínio que alimenta `getUserClient()` (books → entertainment), não criar bucket novo.
+- Rate limit é por domínio de integração; para chamadas de usuário, usar o mesmo domínio que alimenta `get_user_client()` (books → entertainment), não criar bucket novo.
 - Cache em memória **não sobrevive a cold start** na Vercel: daí tokens stateless (JWT), nunca sessão em memória.
 - O Express casa a **primeira** camada registrada no path: rota GET fixa registrada **depois** de `/:id` é código morto. Por isso `/stats` entra em `extra_get_routes` (`create_domain_routes`), nunca em `router.get()` avulso depois da factory.
 - `get_book_stats` usa `fetch_all()` da factory (já no escopo do módulo via destructuring em `books/service.js`). Historicamente chamou `fetchAllBooks`, que não existe, e `GET /api/books/stats` respondia 500. Corrigido — não reintroduzir o nome.
@@ -92,6 +92,6 @@ Regras:
 
 - `server.js`: entry point, middlewares globais, registro dinâmico de domínios.
 - `lib/domains/index.js`: registro de domínios + `getDomainsInfo()`.
-- `lib/client.js`: singleton do cliente Notion, cache global, `getUserClient`, `limitedClientCall`.
+- `lib/client.js`: singleton do cliente Notion, cache global, `get_user_client`, `limited_client_call`.
 - `lib/domains/auth/*`: domínio de autenticação (login, token, middleware).
 - `docs/`: `architecture.md`, `api-reference.md`, `auth.md`, `roadmap.md`, `rate-limit-notion.md`, `otimizacoes.md`.

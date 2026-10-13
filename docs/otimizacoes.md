@@ -89,8 +89,8 @@ Status: ✅ concluído · ⚠️ concluído com pendência · ⏳ pendente
 
     > Commit: `feat: limita payload de /all e /stats` (pendente)
 
-14. ⏳ **`safeClone`** (`books/mappers.js:2`) e `JSON.parse(JSON.stringify())` (`users.js:35`)
-    No hot path são caros e desnecessários (o Notion SDK já retorna JSON plano).
+14. ⏳ **`safeClone`** (`books/mappers.js:2`)
+    No hot path é caro e desnecessário (o Notion SDK já retorna JSON plano).
     > Commit: `perf: remove clones desnecessários no hot path` (pendente)
 
 ## 🟣 Manutenibilidade / DX
@@ -100,9 +100,9 @@ Status: ✅ concluído · ⚠️ concluído com pendência · ⏳ pendente
 
     > Commit: `test: adiciona testes de services e controllers` (pendente)
 
-16. ⏳ **Sem lint/format**: sem ESLint/Prettier configurados.
+16. ✅ **ESLint + Prettier configurados** (flat config + Prettier).
 
-    > Commit: `chore: configura ESLint e Prettier` (pendente)
+    > Commit: `chore: configura ESLint e Prettier` ✅
 
 17. ✅ **`formatZodError` duplicado** em `books/schema.js` e `entertainment/schema.js`: mover para módulo compartilhado.
 
