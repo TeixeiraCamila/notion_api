@@ -28,7 +28,8 @@ expandidos sem chamadas extras no front).
 | `POST`           | `/api/finances/expenses/installments`        | **sim**       | Cria N parcelas em lote (ver abaixo)                              |
 | `GET`            | `/api/finances/expenses/ano/:ano`            | não           | Despesas com `Payment Date` no ano (`:ano` = AAAA), sem paginação |
 | `GET/POST`       | `/api/finances/{expenses,incomes,transfers}` | não / **sim** | CRUD dos 3 recursos com movimento (escritas autenticadas)         |
-| `GET`            | `/api/finances/{accounts,categories}`        | não           | Somente leitura (`read_only: true`) — o Notion é a fonte          |
+| `GET`            | `/api/finances/accounts`                     | não           | Somente leitura (`read_only: true`) — o Notion é a fonte          |
+| `GET/POST`       | `/api/finances/categories`                   | não / **sim** | CRUD de categorias (escritas autenticadas; nome + orçamento)      |
 | `GET`            | `/api/finances/<recurso>/all`                | não           | Todos os registros sem paginação                                  |
 | `GET`            | `/api/finances/<recurso>/options`            | não           | Opções de select/status                                           |
 | `PATCH`/`DELETE` | `/api/finances/<recurso>/:id`                | **sim**       | Atualização / exclusão lógica                                     |
@@ -92,7 +93,7 @@ transferências recebidas)`, nunca abaixo de 0; `faturaDoMes` soma despesas com
   O filtro `metodo=credito|debito` resolve um OR sobre a relation Account.
 - `POST /expenses/installments` é registrada **antes** dos `router.use('/...')`
   dos sub-routers (a primeira camada que casa o path ganha).
-- accounts/categories são somente leitura: mudanças acontecem no Notion.
+- accounts é somente leitura: mudanças de conta acontecem no Notion. Categories agora aceita escrita (`POST`/`PATCH`/`DELETE` autenticados; só nome e orçamento mensal).
 - Schemas de stats (`cashflow_stats_query_schema`, `categories_stats_query_schema`,
   `resumo_stats_query_schema`) existem em `schema.js` mas **não têm rota nem
   service** — pendentes.

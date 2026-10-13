@@ -198,7 +198,7 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 
 ### Finances `/api/finances`
 
-The root returns an index of sub-resources. Accounts and categories are read-only; the ledgers support full CRUD. Write routes require auth.
+The root returns an index of sub-resources. Accounts is read-only; the ledgers and categories support full CRUD. Write routes require auth.
 
 | Method | Route               | Description                                  |
 | ------ | ------------------- | -------------------------------------------- |
@@ -215,8 +215,9 @@ The root returns an index of sub-resources. Accounts and categories are read-onl
 | GET    | `/transfers`        | List transfers (same sub-routes as expenses) |
 | GET    | `/accounts`         | List accounts (read-only)                    |
 | GET    | `/accounts/:id`     | Account details                              |
-| GET    | `/categories`       | List categories (read-only)                  |
+| GET    | `/categories`       | List categories                              |
 | GET    | `/categories/:id`   | Category details                             |
+| POST   | `/categories`       | Create category (requires auth)              |
 
 `/accounts` returns the raw Notion data for every account (debit and credit): `tipo`, `limite`, `saldoInicial` and `saldo`, the `Balance` formula that Notion computes from rollups. `/cartao` is a derived view on top of it, calculated by the API and restricted to credit accounts. It answers "how much can I still spend": expenses on the card reduce `disponivel`, and a bank-to-card transfer (invoice payment) gives it back.
 

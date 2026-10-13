@@ -311,7 +311,7 @@ Para criar um novo domínio (ex.: **movies**):
 
 > A duplicação entre domínios é intencional nesse roadmap (clareza). Se você tiver 3+ domínios, considere o item 8 do otimizacoes.md: uma **factory genérica** que recebe config (`{ nome, mappers, schema }`) e devolve service/controller/routes prontos.
 
-> **Domínio multi-database (finances):** quando a env `*_DATABASE_ID` aponta para uma **página** em vez de um database, o domínio descobre os child databases por nome (`lib/domains/finances/discovery.js`) e mantém o mapa no cache (`finances:databases`). Cada recurso usa o próprio `createDomainService` com `resource` no prefixo de cache (`finances:expenses:all`), `getDatabaseId` resolvendo o database filho, e recursos somente leitura (Accounts/Categories) montam as rotas com `readOnly: true`. Exemplo funcional: `lib/domains/finances/`.
+> **Domínio multi-database (finances):** quando a env `*_DATABASE_ID` aponta para uma **página** em vez de um database, o domínio descobre os child databases por nome (`lib/domains/finances/discovery.js`) e mantém o mapa no cache (`finances:databases`). Cada recurso usa o próprio `createDomainService` com `resource` no prefixo de cache (`finances:expenses:all`), `getDatabaseId` resolvendo o database filho, e recursos somente leitura (Accounts) montam as rotas com `readOnly: true`. Exemplo funcional: `lib/domains/finances/`.
 
 ---
 

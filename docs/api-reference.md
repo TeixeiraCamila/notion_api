@@ -678,7 +678,7 @@ A env `NOTION_FINANCES_DATABASE_ID` aponta para uma **página** (raiz), não par
 
 **Método de pagamento não existe como campo.** A despesa referencia uma conta (`conta`) e o método deriva do `Tipo` dela (Débito ou Crédito). Fatura de cartão é uma transferência banco → cartão.
 
-Chaves de escrita (`POST`/`PATCH`/`DELETE`) em expenses, incomes e transfers exigem `Authorization: Bearer <token>`; accounts e categories são somente leitura.
+Chaves de escrita (`POST`/`PATCH`/`DELETE`) em expenses, incomes, transfers e categories exigem `Authorization: Bearer <token>`; accounts é somente leitura.
 
 ### `GET /api/finances`
 
@@ -918,9 +918,9 @@ Referência de contas/cartões, mantida no Notion. Sem `POST`/`PATCH`/`DELETE`. 
 
 ---
 
-### Categories `/api/finances/categories` (somente leitura)
+### Categories `/api/finances/categories`
 
-Referência de categorias, mantida no Notion. Sub-rotas: `/`, `/all`, `/:id`. Campos: `id`, `name`, `orcamentoMensal` (`Monthly Budget`).
+Referência de categorias no Notion. Sub-rotas: `/`, `/all`, `/:id`. Campos: `id`, `name`, `orcamentoMensal` (`Monthly Budget`). `POST /` (nome + `orcamentoMensal` opcional) e `PATCH`/`DELETE /:id` exigem Bearer token — o `DELETE` arquiva a página no Notion.
 
 ---
 
