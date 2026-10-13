@@ -53,7 +53,7 @@ Regras:
 - `npm run format` / `npm run format:check`: Prettier.
 - **Sem test framework.** Vitest/supertest estão planejados mas não existem; não adicionar workflows de teste.
 
-## Stack & convenções
+## Stack
 
 - **ESM** (`"type": "module"`), Express 5, `@notionhq/client`, `node-cache` (TTL 300s), `zod`, `cors`, `dotenv`.
 - Padrão de domínio: **Router → Controller → Service → Mapper**, com validação Zod no controller (domínios CRUD usam `lib/domains/factory.js`; domínios especiais como `auth` sobrescrevem).
@@ -63,8 +63,7 @@ Regras:
 - Chaves de cache com prefixo do domínio (`books:list_*`); mutações chamam `clear_cache(domain)`.
 - Soft delete via `archived: true` (Notion não tem hard delete): rotas `DELETE` arquivam.
 - Domínio ativo **só com env válida**: `server.js` registra rotas se `get_client(domain)` retornar algo (ou, para `auth`, se `AUTH_ACCESS_CODE` + `AUTH_JWT_SECRET` existirem).
-- Código de produção e **comentários em pt-BR**. Erros retornados ao cliente também em pt-BR.
-- **Idioma da documentação:** `README.md` é o único arquivo em **inglês**; o resto (`docs/`, `AGENTS.md`, comentários) é **pt-BR**. Usar stop-slop ao redigir prosa do README.
+- Usar stop-slop ao redigir a prosa do `README.md`.
 
 ## Autenticação
 
@@ -72,6 +71,31 @@ Regras:
 - **Todas** as escritas (`books` e `entertainment`: `POST`/`PATCH`/`DELETE`/`PATCH /:id/status`) exigem `Authorization: Bearer <token>` via `requireAuth` (em `lib/domains/auth/middleware.js`). Leituras permanecem públicas.
 - **Middleware de rota se define em `create_domain_routes({ write_middlewares: [...] })`.** Reescrever `router.post(...)` depois da factory é código morto: o Express casa a primeira camada registrada no path. Foi assim que o `requireAuth` de `books` ficou anos sem rodar.
 - O header `X-User-Id` citado em `docs/api-reference.md` **não existe no código**: nunca foi implementado. Não replicar.
+
+## Estrutura
+
+```
+server.js                 # entry point, middlewares globais, registro de domínios
+lib/
+├── client.js             # cliente Notion, cache global, limited_client_call
+├── rateLimiter.js        # token bucket por domínio (3 req/s)
+├── errors.js             # hierarquia de erros + error_handler
+└── domains/
+    ├── index.js          # registro de domínios + getDomainsInfo()
+    ├── factory.js        # CRUD genérico: service + controller + routes
+    ├── shared/           # validation.js (format_zod_error)
+    ├── books/            # CRUD (routes/controller/service/mappers/schema + doc.md)
+    ├── entertainment/    # CRUD idem + rota /:id/status
+    ├── finances/         # multi-database (discovery.js) + rotas próprias
+    └── auth/             # login, token, middleware, schema
+public/                   # favicon (express.static restrito a public/)
+scripts/                  # scripts utilitários
+```
+
+## Docs
+
+- `README.md`: visão geral, arquitetura e exemplos de request (inglês).
+- `docs/`: `architecture.md`, `api-reference.md`, `auth.md`, `roadmap.md`, `rate-limit-notion.md`, `otimizacoes.md` (pt-BR).
 
 ## Gotchas (verificados; não "corrigir" às cegas)
 
@@ -94,4 +118,3 @@ Regras:
 - `lib/domains/index.js`: registro de domínios + `getDomainsInfo()`.
 - `lib/client.js`: singleton do cliente Notion, cache global, `get_user_client`, `limited_client_call`.
 - `lib/domains/auth/*`: domínio de autenticação (login, token, middleware).
-- `docs/`: `architecture.md`, `api-reference.md`, `auth.md`, `roadmap.md`, `rate-limit-notion.md`, `otimizacoes.md`.
