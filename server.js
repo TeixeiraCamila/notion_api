@@ -28,6 +28,7 @@ const allowed_origins = [
   'https://book-journal-chi.vercel.app',
   'https://no-sleep-land.vercel.app',
   'https://dashboard-journal.vercel.app',
+  'https://sobrevivendo-ao-mes.vercel.app',
   ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',') : []),
 ].filter(Boolean);
 
