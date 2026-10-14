@@ -502,7 +502,8 @@ Retorna opções disponíveis para campos `select`, `multi_select` e `status`.
   "id": "...",
   "name": "Attack on Titan",
   "status": "Completed",
-  "progress": "Completo",
+  "obs": "Maratonei em 3 dias",
+  "plot": "A humanidade vive atrás de muralhas...",
   "rating": "⭐⭐⭐⭐⭐",
   "type": "Anime",
   "date": { "start": "2023-01-10", "end": "2023-06-15" },
@@ -527,7 +528,8 @@ Retorna opções disponíveis para campos `select`, `multi_select` e `status`.
 | --------------- | -------------- | ----------- | ------------------------------ |
 | `name`          | string         | Sim         | Título                         |
 | `status`        | string \| null | Não         | Status                         |
-| `progress`      | string \| null | Não         | Progresso textual              |
+| `obs`           | string \| null | Não         | Texto livre                    |
+| `plot`          | string \| null | Não         | Sinopse / enredo               |
 | `rating`        | string \| null | Não         | Avaliação                      |
 | `type`          | string \| null | Não         | Tipo (Movie, Series, Anime...) |
 | `date`          | object \| null | Não         | `{ start, end }` (ISO dates)   |
@@ -582,7 +584,7 @@ Atualização parcial. Todos os campos opcionais.
 ```bash
 curl -X PATCH http://localhost:3000/api/entertainment/... \
   -H "Content-Type: application/json" \
-  -d '{"episodesSeen": 15, "progress": "Em andamento"}'
+  -d '{"episodesSeen": 15, "obs": "Retomei depois de anos"}'
 ```
 
 **Response `200`:**
@@ -592,7 +594,7 @@ curl -X PATCH http://localhost:3000/api/entertainment/... \
   "id": "...",
   "name": "One Piece",
   "episodesSeen": 15,
-  "progress": "Em andamento",
+  "obs": "Retomei depois de anos",
   "..."
 }
 ```

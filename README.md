@@ -307,7 +307,9 @@ The Notion database must contain the properties mapped in `mappers.js`:
 | ----------------- | ------------ | ---------------------------------- |
 | Name              | title        | Title                              |
 | Status            | status       | Status (Completed, Watching, etc.) |
-| Progress          | rich_text    | Textual progress                   |
+| Progress          | formula      | Computed progress                  |
+| Obs               | rich_text    | Free text                          |
+| Plot              | rich_text    | Synopsis / plot                    |
 | Rating            | select       | Rating                             |
 | Type              | select       | Type (Movie, Series, Anime)        |
 | Date              | date         | Start/end date                     |
