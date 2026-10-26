@@ -68,8 +68,8 @@ Regras:
 ## Autenticação
 
 - `POST /api/auth/login`: valida email contra um usuário `person` real do workspace + `AUTH_ACCESS_CODE` (comparação timing-safe) e emite JWT HS256 (HMAC via `node:crypto`, sem dependências). O código é conferido **antes** de procurar o usuário, para a resposta não enumerar emails do workspace. Implementação em `lib/domains/auth/`; documentação em `docs/auth.md`.
-- **Todas** as escritas (`books` e `entertainment`: `POST`/`PATCH`/`DELETE`/`PATCH /:id/status`) exigem `Authorization: Bearer <token>` via `requireAuth` (em `lib/domains/auth/middleware.js`). Leituras permanecem públicas.
-- **Middleware de rota se define em `create_domain_routes({ write_middlewares: [...] })`.** Reescrever `router.post(...)` depois da factory é código morto: o Express casa a primeira camada registrada no path. Foi assim que o `requireAuth` de `books` ficou anos sem rodar.
+- **Todas** as escritas (`books` e `entertainment`: `POST`/`PATCH`/`DELETE`/`PATCH /:id/status`) exigem `Authorization: Bearer <token>` via `require_auth` (em `lib/domains/auth/middleware.js`). Leituras permanecem públicas.
+- **Middleware de rota se define em `create_domain_routes({ write_middlewares: [...] })`.** Reescrever `router.post(...)` depois da factory é código morto: o Express casa a primeira camada registrada no path. Foi assim que o `require_auth` de `books` ficou anos sem rodar.
 - O header `X-User-Id` citado em `docs/api-reference.md` **não existe no código**: nunca foi implementado. Não replicar.
 
 ## Estrutura
@@ -95,7 +95,8 @@ scripts/                  # scripts utilitários
 ## Docs
 
 - `README.md`: visão geral, arquitetura e exemplos de request (inglês).
-- `docs/`: `architecture.md`, `api-reference.md`, `auth.md`, `roadmap.md`, `rate-limit-notion.md`, `otimizacoes.md` (pt-BR).
+- `docs/`: `architecture.md`, `api-reference.md`, `auth.md`, `roadmap.md`, `rate-limit-notion.md`, `otimizacoes.md`, `atualizar-documentacao.md` (pt-BR).
+- **Mudou a API?** `docs/atualizar-documentacao.md` é o checklist: lista os arquivos a atualizar em cada um dos 5 repositórios (contrato, README, docs dos frontends e README/KANBAN da raiz).
 
 ## Gotchas (verificados; não "corrigir" às cegas)
 
