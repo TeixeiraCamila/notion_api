@@ -1,6 +1,6 @@
 # API Reference
 
-REST API unificada para **Books**, **Entertainment** e **Finances** usando Notion como CMS.
+REST API unificada para **Books**, **Entertainment**, **Finances** e **Auth** usando Notion como CMS.
 
 **Base URL (local):** `http://localhost:3000`
 
@@ -12,8 +12,9 @@ REST API unificada para **Books**, **Entertainment** e **Finances** usando Notio
 - [Books](#books)
 - [Entertainment](#entertainment)
 - [Finances](#finances)
-- [Users](#users)
 - [Formatação de Erros](#formatação-de-erros)
+- [Autenticação](#autenticação)
+- [Notas](#notas)
 
 ---
 
@@ -30,7 +31,7 @@ Retorna informações da API: versão, status e domínios ativos.
   "name": "Notion API Unificada",
   "version": "1.0.0",
   "status": "online",
-  "activeDomains": ["books", "entertainment", "finances"],
+  "active_domains": ["books", "entertainment", "finances"],
   "domains": [
     { "name": "books", "active": true },
     { "name": "entertainment", "active": true },
@@ -221,7 +222,7 @@ curl http://localhost:3000/api/books/a1b2c3d4-...
 
 ```json
 {
-  "error": "Livro não encontrado",
+  "error": "NotFoundError",
   "message": "Livro não encontrado",
   "code": "NOT_FOUND"
 }
@@ -286,7 +287,7 @@ curl -X POST http://localhost:3000/api/books \
 
 ```json
 {
-  "error": "Validation Error",
+  "error": "Erro de validação",
   "message": "Autor é obrigatório",
   "details": [{ "path": "author", "message": "Autor é obrigatório" }]
 }
@@ -357,7 +358,9 @@ curl -X DELETE http://localhost:3000/api/books/a1b2c3d4-...
 
 ### `GET /api/books/stats`: Estatísticas
 
-Retorna estatísticas agregadas de todos os livros.
+Retorna estatísticas agregadas de todos os livros. Páginas, notas, autores e
+gêneros são calculados **apenas** sobre os livros com status `Read`;
+`statusCounts` cobre a biblioteca inteira.
 
 **Request:**
 
@@ -369,35 +372,122 @@ curl http://localhost:3000/api/books/stats
 
 ```json
 {
-  "totalBooks": 42,
+  "totalBooks": 298,
   "currentlyReading": [{ "id": "...", "title": "Neuromancer", "status": "Reading" }],
-  "statusCounts": {
-    "Read": 35,
-    "Reading": 3,
-    "To be read": 4
-  },
-  "totalPagesRead": 12500,
-  "averagePagesPerBook": 357,
+  "statusCounts": { "Read": 250, "Reading": 3, "To be read": 45 },
+  "totalPagesRead": 95000,
+  "averagePagesRead": 380,
+  "averageRating": "4.1",
   "ratingDistribution": {
     "⭐⭐⭐⭐⭐": 10,
-    "⭐⭐⭐⭐": 15,
-    "⭐⭐⭐": 8,
-    "⭐⭐": 2
+    "⭐⭐⭐⭐": 60,
+    "⭐⭐⭐": 40
   },
-  "topAuthors": [
+  "authorsMostRead": [
     { "name": "Frank Herbert", "count": 5 },
     { "name": "Ursula K. Le Guin", "count": 4 }
   ],
-  "topGenres": [
+  "genresDistribution": [
     { "name": "Fantasy", "count": 20 },
     { "name": "Mystery", "count": 12 }
   ],
-  "readingsByYear": [
-    { "year": 2024, "count": 15, "pages": 5200 },
-    { "year": 2023, "count": 12, "pages": 4100 }
-  ]
+  "statsByYear": [
+    { "year": 2026, "count": 29 },
+    { "year": 2025, "count": 40 }
+  ],
+  "booksReadInYear": 29,
+  "totalPagesReadInYear": 11287
 }
 ```
+
+`statsByYear` vem do multi_select `Was read in` (anos em que o livro **foi**
+lido); `totalPagesReadInYear` soma as páginas dos livros `Read` marcados no ano
+corrente.
+
+---
+
+### `GET /api/books/finished-this-year`: Livros terminados no ano
+
+Livros com `startEnd.end` no ano pedido, com paginação por offset **e** as
+estatísticas agregadas do ano inteiro. Registrada antes de `/:id`.
+
+**Query Parameters:**
+
+| Param         | Tipo   | Obrigatório | Descrição                                     |
+| ------------- | ------ | ----------- | --------------------------------------------- |
+| `year`        | number | **Sim**     | Ano (1900–2100)                               |
+| `pageSize`    | number | Não         | Itens por página (1–100, padrão: 20)          |
+| `startCursor` | string | Não         | Cursor numérico da resposta anterior (offset) |
+
+`stats` cobre **todos** os livros terminados no ano, mesmo os que não aparecem
+na página pedida. Sem `year` a resposta é `400`.
+
+**Request:**
+
+```bash
+curl "http://localhost:3000/api/books/finished-this-year?year=2026&pageSize=2"
+```
+
+**Response `200`:**
+
+```json
+{
+  "year": 2026,
+  "stats": {
+    "totalBooks": 29,
+    "totalPagesRead": 11287,
+    "booksWithPages": 29,
+    "averagePagesRead": 389,
+    "averageRating": "3.3",
+    "booksWithRating": 27,
+    "ratingDistribution": { "⭐⭐⭐": 16, "⭐⭐⭐⭐": 9, "⭐⭐": 2 },
+    "authorsMostRead": [{ "name": "Kass Morgan", "count": 3 }],
+    "genresDistribution": [{ "name": "Dystopia", "count": 5 }],
+    "formatCounts": [
+      { "name": "Kindle", "count": 10 },
+      { "name": "Paper", "count": 9 }
+    ],
+    "statusCounts": { "Read": 28, "DNF": 1 },
+    "monthlyFinished": [
+      { "month": "2026-01", "count": 5 },
+      { "month": "2026-02", "count": 3 }
+    ],
+    "iHaveCopyCount": 13,
+    "longestBook": { "id": "...", "title": "A vontade de Muitos", "pages": 984 },
+    "averageReadingDays": 9
+  },
+  "results": [
+    {
+      "id": "...",
+      "title": "Queenie",
+      "startEnd": { "start": "2026-09-27", "end": "2026-10-09" },
+      "...": "..."
+    }
+  ],
+  "has_more": true,
+  "next_cursor": "2",
+  "total_count": 29
+}
+```
+
+| Campo                                                              | Descrição                                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `stats.totalBooks`                                                 | Livros terminados no ano (independe da página)                            |
+| `stats.totalPagesRead` / `averagePagesRead`                        | Somatório e média de páginas (`booksWithPages` = base da média)           |
+| `stats.averageRating`                                              | Média numérica das notas (`booksWithRating` = base; formato string)       |
+| `stats.ratingDistribution` / `genresDistribution` / `formatCounts` | Contagem de notas, gêneros e formatos (Kindle, Paper, Audiobook)          |
+| `stats.authorsMostRead`                                            | Top 10 autores                                                            |
+| `stats.statusCounts`                                               | Status atual desses livros (ex.: `Read`, `DNF`)                           |
+| `stats.monthlyFinished`                                            | Conclusões por mês (`AAAA-MM`), em ordem crescente — pronta para gráfico  |
+| `stats.iHaveCopyCount`                                             | Quantos têm cópia física                                                  |
+| `stats.longestBook`                                                | Livro mais extenso do ano (`null` se nenhum tem páginas)                  |
+| `stats.averageReadingDays`                                         | Dias corridos entre `startEnd.start` e `end`, em média (`null` sem datas) |
+| `results`                                                          | Página atual, ordenada por data de término decrescente                    |
+| `has_more` / `next_cursor` / `total_count`                         | Paginação por offset (`next_cursor` é string numérica)                    |
+
+Diferença em relação a `/stats`: aqui as métricas cobrem **todos** os livros do
+ano (inclusive status `DNF`/outros), porque o critério é a data de término — e
+não o status. `averageRating` é `string` (`.toFixed(1)`) nos dois casos.
 
 ---
 
@@ -411,20 +501,26 @@ Lista itens de entretenimento com paginação e filtros.
 
 **Query Parameters:**
 
-| Param         | Tipo   | Obrigatório | Descrição                            |
-| ------------- | ------ | ----------- | ------------------------------------ |
-| `pageSize`    | number | Não         | Itens por página (1–100, padrão: 20) |
-| `startCursor` | string | Não         | Cursor de paginação                  |
-| `search`      | string | Não         | Busca textual no título              |
-| `status`      | string | Não         | Filtra por status                    |
-| `studios`     | string | Não         | Filtra por estúdio/streaming         |
-| `tags`        | string | Não         | Filtra por gênero/tag                |
+| Param         | Tipo   | Obrigatório | Descrição                             |
+| ------------- | ------ | ----------- | ------------------------------------- |
+| `pageSize`    | number | Não         | Itens por página (1–100, padrão: 100) |
+| `startCursor` | string | Não         | Cursor de paginação                   |
+| `search`      | string | Não         | Busca textual no título               |
+| `status`      | string | Não         | Filtra por status                     |
+| `studios`     | string | Não         | Filtra por estúdio/streaming          |
+| `tags`        | string | Não         | Filtra por gênero/tag                 |
 
 **Request:**
 
 ```bash
-curl "http://localhost:3000/api/entertainment?status=Completed&type=Anime"
+curl "http://localhost:3000/api/entertainment?status=Watching&pageSize=10"
+curl "http://localhost:3000/api/entertainment?studios=Ghibli,Film%20House"
 ```
+
+`type` **não** existe como filtro: params fora do schema são descartados pelo Zod
+(sem erro), então `?type=Anime` responde `200` sem filtrar. `studios` e `tags`
+aceitam vários valores separados por vírgula e viram **AND** (o item precisa ter
+todos).
 
 **Response `200`:**
 
@@ -672,6 +768,43 @@ Soft delete (arquiva no Notion).
 
 ---
 
+### `GET /api/entertainment/finished-this-year`: itens terminados no ano
+
+Itens com `date.end` no ano pedido, com paginação por offset. Registrada antes
+das rotas com `:id`. **Não tem `stats`** (diferente do equivalente de books).
+
+**Query Parameters:**
+
+| Param         | Tipo   | Obrigatório | Descrição                                     |
+| ------------- | ------ | ----------- | --------------------------------------------- |
+| `year`        | number | **Sim**     | Ano (1900–2100)                               |
+| `pageSize`    | number | Não         | Itens por página (1–100, padrão: 100)         |
+| `startCursor` | string | Não         | Cursor numérico da resposta anterior (offset) |
+
+Sem `year` a resposta é `400` (`Ano inválido`).
+
+**Request:**
+
+```bash
+curl "http://localhost:3000/api/entertainment/finished-this-year?year=2026&pageSize=10"
+```
+
+**Response `200`:**
+
+```json
+{
+  "results": [{ "id": "...", "name": "...", "date": { "start": "...", "end": "..." } }],
+  "has_more": false,
+  "next_cursor": null,
+  "total_count": 124,
+  "year": 2026
+}
+```
+
+`next_cursor` é offset numérico em string (não é cursor do Notion).
+
+---
+
 ## Finances
 
 Base: `/api/finances`
@@ -830,6 +963,44 @@ curl -X POST http://localhost:3000/api/finances/expenses \
 | Conta inexistente                              | `400`  | `Conta não encontrada: X`                                                                                              |
 | Categoria inexistente                          | `400`  | `Categoria não encontrada: X`                                                                                          |
 
+#### `POST /api/finances/expenses/installments`: compra parcelada em lote
+
+**Requer autenticação** (`Authorization: Bearer <token>`). Cria N despesas em um
+único request e as liga entre si pela self-relation `Compra`. Registrada **antes**
+do sub-router `/expenses` (ordem de registro do Express).
+
+**Request Body (JSON):**
+
+| Campo             | Tipo     | Obrigatório | Descrição                                            |
+| ----------------- | -------- | ----------- | ---------------------------------------------------- |
+| `name`            | string   | Sim         | Nome da compra (vai para todas as parcelas)          |
+| `totalAmount`     | number   | Sim         | Valor **total** da compra (não da parcela)           |
+| `purchaseDate`    | string   | Sim         | Data da compra (AAAA-MM-DD)                          |
+| `parcelas`        | number   | Não         | Quantidade de parcelas, 1–72 (padrão: 1)             |
+| `conta`           | string   | Sim         | Id ou nome da conta/cartão                           |
+| `categoria`       | string[] | Não         | Ids ou nomes de categorias                           |
+| `parcelasValores` | array    | Não         | `{ amount, paymentDate, parcelaAtual? }` por parcela |
+
+**Request:**
+
+```bash
+curl -X POST http://localhost:3000/api/finances/expenses/installments \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Mercado","totalAmount":1650,"purchaseDate":"2026-10-06","parcelas":12,"conta":"Papi"}'
+```
+
+**Response `201`:** `{ "data": [parcela1, parcela2, ...] }` — parcelas enriquecidas
+no mesmo formato do `GET /expenses`.
+
+**Regras (validadas no servidor):**
+
+- `parcelas > 1` exige conta com `Tipo = Crédito` → `400` `Compras parceladas só podem ser feitas em contas de crédito: "X" é Débito`.
+- `parcelasValores.length !== parcelas` → `400` `Quantidade de parcelasValores difere de 'parcelas'`.
+- Soma de `parcelasValores` divergindo de `totalAmount` (tolerância 0,01) → `400` `Soma dos valores das parcelas difere do valor total (tolerância 0,01)`.
+- Sem `parcelasValores`, os valores são distribuídos em centavos com o resto na última parcela, e as datas avançam mês a mês — no crédito a 1ª parcela cai no **mês seguinte** à compra, com clamp para o último dia do mês destino.
+- **Não é atômico:** falha no meio deixa as parcelas já criadas no Notion.
+
 #### `PATCH /api/finances/expenses/:id`: atualizar despesa
 
 Atualização parcial, todos os campos opcionais. `paymentDate: null` limpa a data; `compra: null` limpa a relação. `conta` **não aceita `null`**: a relação é obrigatória e só pode trocar de conta, não sumir.
@@ -930,19 +1101,39 @@ Referência de categorias no Notion. Sub-rotas: `/`, `/all`, `/:id`. Campos: `id
 
 ### Erros de validação (400)
 
-Retornados quando a entrada não passa na validação Zod:
+Retornados quando a entrada não passa na validação Zod (`format_zod_error` em
+`lib/domains/shared/validation.js`). A chave `error` é fixa — `"Erro de validação"`
+— e **não** tem `code`:
 
 ```json
 {
-  "error": "Validation Error",
+  "error": "Erro de validação",
   "message": "Autor é obrigatório",
   "details": [{ "path": "author", "message": "Autor é obrigatório" }]
 }
 ```
 
+`details[].path` é o caminho do campo com pontos como separador (`pages.totalPages`).
+
+### Erros de sessão (401)
+
+Toda escrita sem `Authorization: Bearer` (ou com token inválido/expirado) passa pelo
+`require_auth` e responde:
+
+```json
+{
+  "error": "AuthenticationError",
+  "message": "Autenticação necessária",
+  "code": "AUTHENTICATION_ERROR"
+}
+```
+
+Com token presente mas inválido, `message` vem do verificador (`Token inválido` /
+`Sessão expirada`) — o `code` continua `AUTHENTICATION_ERROR`.
+
 ### Erros do Notion (404, 401, 403, 429, 500)
 
-Mapeados automaticamente via `mapNotionError`:
+Mapeados automaticamente via `map_notion_error`:
 
 ```json
 {
@@ -952,22 +1143,23 @@ Mapeados automaticamente via `mapNotionError`:
 }
 ```
 
-| Status | Código                 | Descrição                      |
-| ------ | ---------------------- | ------------------------------ |
-| 400    | `VALIDATION_ERROR`     | Dados de entrada inválidos     |
-| 401    | `AUTHENTICATION_ERROR` | Chave de API inválida          |
-| 403    | `FORBIDDEN`            | Acesso negado                  |
-| 404    | `NOT_FOUND`            | Recurso não encontrado         |
-| 429    | `RATE_LIMITED`         | Limite de requisições atingido |
-| 500    | `INTERNAL_ERROR`       | Erro interno do servidor       |
-| 500    | `NOTION_ERROR`         | Erro na API do Notion          |
+| Status | Código                 | Descrição                                      |
+| ------ | ---------------------- | ---------------------------------------------- |
+| 400    | `VALIDATION_ERROR`     | Dados de entrada inválidos                     |
+| 401    | `AUTHENTICATION_ERROR` | Sessão ausente/inválida ou credencial recusada |
+| 403    | `FORBIDDEN`            | Acesso negado                                  |
+| 404    | `NOT_FOUND`            | Recurso não encontrado                         |
+| 429    | `RATE_LIMITED`         | Limite de requisições atingido                 |
+| 500    | `INTERNAL_ERROR`       | Erro interno do servidor                       |
+| 500    | `NOTION_ERROR`         | Erro na API do Notion                          |
 
 ### Erro CORS (403)
 
+O middleware do `cors` rejeita origens fora da allowlist com um `Error` simples
+(não é `AppError`), então a resposta sai com `error: "Error"` e **sem** `code`:
+
 ```json
-{
-  "error": "Bloqueado pelo CORS: Domínio não autorizado"
-}
+{ "error": "Error", "message": "Bloqueado pelo CORS: Domínio não autorizado" }
 ```
 
 ### Rota não encontrada (404)
@@ -984,9 +1176,46 @@ Mapeados automaticamente via `mapNotionError`:
 
 ## Autenticação
 
-As rotas de escrita (`POST`, `PATCH`, `DELETE`) de `books`, `entertainment` e `finances` (expenses/incomes/transfers) exigem header `Authorization: Bearer <token>`. O token sai de `POST /api/auth/login` com `{ "email": "...", "codigo": "..." }` e vale 30 dias. Sem token ou com token inválido, a resposta é `401`.
+As rotas de escrita (`POST`, `PATCH`, `DELETE`) de `books`, `entertainment` e `finances` (expenses/incomes/transfers/categories, incl. `POST /expenses/installments`) exigem header `Authorization: Bearer <token>`. Sem token ou com token inválido, a resposta é `401` (`Autenticação necessária` / `Token inválido` / `Sessão expirada`).
 
-Rotas de leitura (GET) são **públicas**: não requerem autenticação.
+Rotas de leitura (`GET`) são **públicas**: não requerem autenticação. `accounts` é somente leitura, então não tem escrita protegida — `POST/PATCH/DELETE` inexistente cai no 404.
+
+### `POST /api/auth/login`
+
+**Requer autenticação:** não. Emite o token da sessão (validade de 30 dias).
+
+**Request:**
+
+```json
+{ "email": "voce@exemplo.com", "codigo": "<AUTH_ACCESS_CODE>" }
+```
+
+**Response `200`:**
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "user": {
+    "id": "uuid-do-usuario",
+    "name": "Teixeira",
+    "email": "voce@exemplo.com",
+    "avatar_url": "https://...",
+    "nivel": "dona"
+  }
+}
+```
+
+**Erros:** `400` Zod (`Informe o email.` / `Informe um email válido.` / `Informe o código de acesso.`); `401` `O código não confere.` (conferido **antes** de procurar o email) ou `Esse email não está no arquivo.`
+
+### `GET /api/auth/me`
+
+**Requer autenticação:** `Bearer` obrigatório. Devolve a identidade da sessão (payload do JWT):
+
+```json
+{ "user": { "id": "uuid-do-usuario", "name": "Teixeira", "nivel": "dona" } }
+```
+
+Fluxo completo, porquê de cada decisão e histórico: [`docs/auth.md`](./auth.md).
 
 > O header `X-User-Id` aparece em versões antigas desta documentação. Ele nunca foi implementado no backend — use `Authorization: Bearer`.
 
@@ -996,6 +1225,8 @@ Rotas de leitura (GET) são **públicas**: não requerem autenticação.
 
 - **Soft delete:** `DELETE` arquiva o registro no Notion, não remove permanentemente
 - **Cache:** respostas são cacheadas por 5 minutos (TTL 300s). Em finances cada recurso tem prefixo próprio (`finances:expenses:*`, `finances:accounts:*`). Após create/update/delete, o cache do domínio é invalidado
-- **Rate limit:** máximo 3 requests/segundo por domínio (limite do Notion). Chamadas excedentes são enfileiradas
+- **Rate limit:** máximo 3 requests/segundo por domínio de integração (limite do Notion — não é por IP). Chamadas excedentes são enfileiradas
 - **Paginação:** use `startCursor` da resposta anterior para buscar a próxima página
-- **Conteúdo de páginas:** a API do Notion suporta blocos de conteúdo, mas as rotas de conteúdo (`/:id/content`) ainda não estão expostas nesta API
+- **Validação de `:id`:** em `finances` o id é validado como UUID (`400` `ID da despesa inválido`, em pt-BR); em `books` e `entertainment` ainda aceita qualquer string — um id malformado devolve o `400` do Notion **em inglês** (`path failed validation: ...`). Pendência registrada no `AGENTS.md`
+- **Conteúdo de páginas:** a API do Notion suporta blocos de conteúdo (`append_page_content`/`update_page_content` em `books/service.js`), mas as rotas de conteúdo (`/:id/content`) ainda não estão expostas nesta API
+- **Mudou a API?** `docs/atualizar-documentacao.md` lista os arquivos a atualizar em cada repositório do workspace

@@ -1,6 +1,6 @@
 # Domínio Auth: autenticação por código de acesso + JWT
 
-Documentação da feature de autenticação no `notion_api`: o que mudou, porquê, e como o domínio `auth` funciona por dentro. O fluxo no frontend está documentado em `book_journal/docs/auth-flow.md`.
+Documentação da feature de autenticação no `notion_api`: o que mudou, porquê, e como o domínio `auth` funciona por dentro. O consumo no frontend está documentado em `book_journal/docs/API.md` (seção Autenticação) e `book_journal/docs/SECURITY.md`.
 
 ---
 
@@ -30,7 +30,7 @@ Decisão final: **código de acesso no `.env`** (`AUTH_ACCESS_CODE`) + **rota de
 ```
 lib/domains/auth/
 ├── token.js        # assina/verifica JWT (HMAC node:crypto)
-├── middleware.js   # requireAuth: exige Bearer token
+├── middleware.js   # require_auth: exige Bearer token
 ├── schema.js       # Zod do corpo do login
 ├── service.js      # valida email contra o Notion + código timing-safe
 ├── controller.js   # handlers login e me (sem try/catch)
@@ -46,8 +46,8 @@ Segue o padrão Router → Controller → Service → Schema usado nos outros do
 ### 3.1 `token.js`: JWT com node:crypto (zero dependências)
 
 - Assina **HS256** usando `crypto.createHmac('sha256', secret)`.
-- `signToken(payload)` → `header.body.signature`, com `iat` e `exp` fixos em **30 dias**.
-- `verifyToken(token)`:
+- `sign_token(payload)` → `header.body.signature`, com `iat` e `exp` fixos em **30 dias**.
+- `verify_token(token)`:
   1. espera exatamente 3 partes;
   2. recalcula a assinatura esperada e compara com `crypto.timingSafeEqual` (imune a timing attack);
   3. checa `exp`.
@@ -55,14 +55,14 @@ Segue o padrão Router → Controller → Service → Schema usado nos outros do
 
 **Porquê HMAC/stateless:** em serverless, o Node.js da função pode morrer e renascer a cada request. Um mapa de "tokens válidos" em memória se perderia no cold start; o JWT carrega a própria prova de validade.
 
-### 3.2 `middleware.js`: `requireAuth`
+### 3.2 `middleware.js`: `require_auth`
 
 - Lê `Authorization: Bearer <token>`.
 - Ausente → `new AuthenticationError('Autenticação necessária')` (401).
-- `verifyToken` com sucesso → grava o payload em `req.user` e segue.
-- Erro de verificação → propaga para o `errorHandler` global (401 com mensagem do token: inválido/vencido).
+- `verify_token` com sucesso → grava o payload em `req.user` e segue.
+- Erro de verificação → propaga para o `error_handler` global (401 com mensagem do token: inválido/vencido).
 
-É o complemento do `errorHandler` já existente: o erro é uma `AuthenticationError`, então a resposta sai padronizada `{ error, message, code: 'AUTHENTICATION_ERROR' }`.
+É o complemento do `error_handler` já existente: o erro é uma `AuthenticationError`, então a resposta sai padronizada `{ error, message, code: 'AUTHENTICATION_ERROR' }`.
 
 ### 3.3 `schema.js`: entrada válida antes de tocar o Notion
 
@@ -90,20 +90,20 @@ Segue o padrão Router → Controller → Service → Schema usado nos outros do
 
 ### 3.5 `controller.js`
 
-- `handleLogin`: `loginSchema.safeParse(req.body)`; se inválido, 400. Senão, `res.json(await login(...))`. **Sem try/catch**: Express 5 delega rejeições ao `errorHandler`.
-- `handleMe`: devolve `{ user: { id, name, nivel } }` a partir do `req.user` já validado pelo `requireAuth`.
+- `handle_login`: `login_schema.safeParse(req.body)`; se inválido, 400. Senão, `res.json(await login(...))`. **Sem try/catch**: Express 5 delega rejeições ao `error_handler`.
+- `handle_me`: devolve `{ user: { id, name, nivel } }` a partir do `req.user` já validado pelo `require_auth`.
 
 ### 3.6 `routes.js`
 
 ```js
-router.post('/login', handleLogin);
-router.get('/me', requireAuth, handleMe);
+router.post('/login', handle_login);
+router.get('/me', require_auth, handle_me);
 ```
 
 ### 3.7 Registro: `server.js` e `lib/domains/index.js`
 
 - `server.js`: monta `/api/auth` **somente se** `AUTH_ACCESS_CODE` e `AUTH_JWT_SECRET` existirem: mesma convenção de "domínio ativo só com env válida" usada nos demais.
-- `lib/domains/index.js`: adiciona `{ name: 'auth', requiredEnvVars: ['AUTH_ACCESS_CODE', 'AUTH_JWT_SECRET'] }`; o domínio aparece na resposta da rota raiz (`getDomainsInfo()`).
+- `lib/domains/index.js`: adiciona `{ name: 'auth', requiredEnvVars: ['AUTH_ACCESS_CODE', 'AUTH_JWT_SECRET'] }`; o domínio aparece na resposta da rota raiz (`get_domains_info()`).
 
 ### 3.8 Proteção das escritas
 
@@ -201,9 +201,9 @@ curl -X POST http://localhost:3000/api/books \
 Teste unitário do token (já validado durante a implementação):
 
 ```js
-signToken({ sub, name, nivel }); // → token de 3 partes
-verifyToken(token); // → payload com sub/name/nivel/iat/exp
-verifyToken(token + 'x'); // → "Token inválido" (timing-safe)
+sign_token({ sub, name, nivel }); // → token de 3 partes
+verify_token(token); // → payload com sub/name/nivel/iat/exp
+verify_token(token + 'x'); // → "Token inválido" (timing-safe)
 ```
 
 ---
@@ -234,7 +234,7 @@ verifyToken(token + 'x'); // → "Token inválido" (timing-safe)
 
 Concluído depois da primeira versão deste documento.
 
-### 8.1 O `requireAuth` de `books` não rodava
+### 8.1 O `require_auth` de `books` não rodava
 
 `books/routes.js` registrava as escritas **depois** de `create_domain_routes`:
 

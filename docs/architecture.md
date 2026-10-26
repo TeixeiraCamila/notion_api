@@ -9,16 +9,16 @@ server.js                         ← Entry point, middlewares, registro dinâmi
 lib/
 ├── client.js                     ← Singleton Notion por domínio + cache + rate limit call
 ├── rateLimiter.js                ← Token bucket por domínio (3 req/s)
-├── errors.js                     ← Hierarquia de erros + errorHandler Express
+├── errors.js                     ← Hierarquia de erros + error_handler Express
 └── domains/
     ├── factory.js                ← Factory genérica: service + controller + routes
-    ├── index.js                  ← Registro de domínios + getDomainsInfo()
+    ├── index.js                  ← Registro de domínios + get_domains_info()
     ├── shared/
-    │   ├── validation.js         ← formatZodError (centralizado)
+    │   ├── validation.js         ← format_zod_error (centralizado)
     ├── books/                    ← Domínio de livros
-    │   ├── service.js            ← createDomainService + extensões
-    │   ├── controller.js         ← createDomainController + getStats
-    │   ├── routes.js             ← createDomainRoutes + /stats
+    │   ├── service.js            ← create_domain_service + extensões
+    │   ├── controller.js         ← create_domain_controller + get_stats
+    │   ├── routes.js             ← create_domain_routes + /stats
     │   ├── schema.js             ← Schemas Zod (create, update, query, params)
     │   └── mappers.js            ← Notion page ↔ objeto do app
     └── entertainment/            ← Domínio de entretenimento (mesma estrutura)
@@ -31,7 +31,7 @@ lib/
         ├── discovery.js          ← Descobre child databases por nome (cache `finances:databases`)
         ├── mappers.js            ← 5 pares de mapeamento (Expenses, Incomes, Transfers, Accounts, Categories)
         ├── schema.js             ← Schemas Zod por recurso + /cartao
-        ├── service.js            ← createDomainService por recurso + get_cartao
+        ├── service.js            ← create_domain_service por recurso + get_cartao
         ├── controller.js         ← Controllers da factory + get_cartao_handler
         └── routes.js             ← Sub-routers por recurso + /cartao
 ```
@@ -69,22 +69,24 @@ A factory elimina ~90% de duplicação entre domínios gerando as 3 camadas a pa
 
 ### O que cada factory gera
 
-| Factory                  | Gera                                                                      |
-| ------------------------ | ------------------------------------------------------------------------- |
-| `createDomainService`    | `list`, `getById`, `fetchAll`, `create`, `update`, `remove`, `getOptions` |
-| `createDomainController` | 7 handlers Express com validação Zod                                      |
-| `createDomainRoutes`     | 7 rotas REST padrão                                                       |
+| Factory                    | Gera                                                                          |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| `create_domain_service`    | `list`, `get_by_id`, `fetch_all`, `create`, `update`, `remove`, `get_options` |
+| `create_domain_controller` | 7 handlers Express com validação Zod                                          |
+| `create_domain_routes`     | 7 rotas REST padrão                                                           |
+
+> Os identificadores próprios do projeto são `snake_case` — inclusive os nomes das factories e das opções de config.
 
 ### Configuração do Service
 
 ```js
-createDomainService({
-  domainName: 'books', // Chave do domínio (lê NOTION_BOOKS_* do .env)
+create_domain_service({
+  domain_name: 'books', // Chave do domínio (lê NOTION_BOOKS_* do .env)
   label: 'Livro', // Nome legível para mensagens de erro
-  mapPage: mapPageToBook, // Mapper Notion → objeto do app
-  mapProperties: mapBookToNotionProperties, // Mapper app → propriedades Notion
-  buildFilters, // Função que gera filtros Notion a partir dos params
-  defaultPageSize: 20, // PageSize padrão (máx: 100)
+  map_page: map_page_to_book, // Mapper Notion → objeto do app
+  map_properties: map_book_to_notion_properties, // Mapper app → propriedades Notion
+  build_filters, // Função que gera filtros Notion a partir dos params
+  default_page_size: 20, // PageSize padrão (máx: 100)
   sort: [{ property: 'Name', direction: 'ascending' }],
 });
 ```
@@ -92,40 +94,40 @@ createDomainService({
 Opções extras usadas por domínios **multi-recurso** (finances):
 
 - `resource`: entra no prefixo das chaves de cache (`finances:expenses:all`, `finances:accounts:all`) para recursos do mesmo domínio não colidirem
-- `getDatabaseId` (async): resolve o database do recurso em vez de usar o `databaseId` da env. Finances usa a descoberta de child databases
-- `readOnly` (em `createDomainRoutes`): não registra `POST`/`PATCH`/`DELETE` (Accounts e Categories em finances)
+- `get_database_id` (async): resolve o database do recurso em vez de usar o `databaseId` da env. Finances usa a descoberta de child databases
+- `read_only` (em `create_domain_routes`): não registra `POST`/`PATCH`/`DELETE` (em finances, **apenas** Accounts — Categories tem escrita)
 
 ### Configuração do Controller
 
 ```js
-createDomainController(service, {
-  createSchema: createBookSchema, // Zod schema para POST body
-  updateSchema: updateBookSchema, // Zod schema para PATCH body
-  idParamSchema: bookIdParamSchema, // Zod schema para :id param
-  listQuerySchema: listBooksQuerySchema, // Zod schema para query string
+create_domain_controller(service, {
+  create_schema: create_book_schema, // Zod schema para POST body
+  update_schema: update_book_schema, // Zod schema para PATCH body
+  id_param_schema: book_id_param_schema, // Zod schema para :id param
+  list_query_schema: list_books_query_schema, // Zod schema para query string
 });
 ```
 
 ### Rotas geradas automaticamente
 
-| Método | Path       | Handler      | Descrição             |
-| ------ | ---------- | ------------ | --------------------- |
-| GET    | `/`        | `list`       | Lista com paginação   |
-| GET    | `/all`     | `getAll`     | Todos os registros    |
-| GET    | `/options` | `getOptions` | Opções do schema      |
-| GET    | `/:id`     | `getById`    | Busca por ID          |
-| POST   | `/`        | `create`     | Cria registro (201)   |
-| PATCH  | `/:id`     | `update`     | Atualiza registro     |
-| DELETE | `/:id`     | `remove`     | Arquiva (soft delete) |
+| Método | Path       | Handler       | Descrição             |
+| ------ | ---------- | ------------- | --------------------- |
+| GET    | `/`        | `list`        | Lista com paginação   |
+| GET    | `/all`     | `get_all`     | Todos os registros    |
+| GET    | `/options` | `get_options` | Opções do schema      |
+| GET    | `/:id`     | `get_by_id`   | Busca por ID          |
+| POST   | `/`        | `create`      | Cria registro (201)   |
+| PATCH  | `/:id`     | `update`      | Atualiza registro     |
+| DELETE | `/:id`     | `remove`      | Arquiva (soft delete) |
 
-> **Importante:** rotas fixas (`/all`, `/options`) são registradas **antes** de `/:id` para evitar conflito de roteamento.
+> **Importante:** rotas fixas (`/all`, `/options`, `extra_get_routes`) são registradas **antes** de `/:id` para evitar conflito de roteamento, e os `write_middlewares` (ex.: `require_auth`) entram já no registro.
 
 ## Cache
 
 ### Estratégia
 
 - **Backend:** `node-cache` com TTL de 300s (5 min)
-- **Chaves:** prefixo de domínio (`books:list_*`, `books:all`, `books:getOptions`). Em domínios multi-recurso (finances) o prefixo leva o recurso: `finances:expenses:*`, `finances:accounts:*`, além do mapa de discovery `finances:databases`
+- **Chaves:** prefixo de domínio (`books:list_*`, `books:all`, `books:get_options`). Em domínios multi-recurso (finances) o prefixo leva o recurso: `finances:expenses:*`, `finances:accounts:*`, além do mapa de discovery `finances:databases`
 - **Invalidação:** `clear_cache(domain_name)` usa `flush_by_prefix`: após create/update/delete, todas as chaves do domínio são limpas
 
 ### Limitação no Vercel
@@ -157,7 +159,7 @@ AppError (500, INTERNAL_ERROR)
 
 ### Mapeamento de erros do Notion
 
-`mapNotionError(error, resource)` converte erros da API Notion para as classes acima:
+`map_notion_error(error, resource)` converte erros da API Notion para as classes acima:
 
 | Erro Notion                 | Classe mapeada        | Status |
 | --------------------------- | --------------------- | ------ |
@@ -171,11 +173,11 @@ AppError (500, INTERNAL_ERROR)
 ### Fluxo de erro
 
 ```
-Service throw mapNotionError(error)
+Service throw map_notion_error(error)
   → Express 5 captura a rejeição (sem try/catch no controller)
-    → errorHandler(err, req, res, next)
+    → error_handler(err, req, res, next)
       → Resposta JSON: { error, message, code }
-      → Em development: inclui stack trace
+      → A stack vai só para o log do servidor (console.error), nunca na resposta
 ```
 
 ## Como Adicionar um Novo Domínio
@@ -194,7 +196,7 @@ lib/domains/{nome}/
 ### 2. `mappers.js`: definir mapeamento Notion ↔ app
 
 ```js
-export function mapPageToItem(page) {
+export function map_page_to_item(page) {
   const p = page.properties;
   return {
     id: page.id,
@@ -203,7 +205,7 @@ export function mapPageToItem(page) {
   };
 }
 
-export function mapItemToNotionProperties(data) {
+export function map_item_to_notion_properties(data) {
   const properties = {};
   if (data.name !== undefined) {
     properties.Name = { title: [{ text: { content: data.name } }] };
@@ -217,23 +219,23 @@ export function mapItemToNotionProperties(data) {
 
 ```js
 import { z } from 'zod';
-import { formatZodError } from '../shared/validation.js';
+import { format_zod_error } from '../shared/validation.js';
 
-export const createItemSchema = z.object({
+export const create_item_schema = z.object({
   name: z.string({ error: 'Nome é obrigatório' }),
   // ... campos obrigatórios
 });
 
-export const updateItemSchema = z.object({
+export const update_item_schema = z.object({
   name: z.string().optional(),
   // ... todos opcionais (PATCH parcial)
 });
 
-export const itemIdParamSchema = z.object({
+export const item_id_param_schema = z.object({
   id: z.string({ error: 'ID é obrigatório' }),
 });
 
-export const listItemsQuerySchema = z.object({
+export const list_items_query_schema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).optional(),
   startCursor: z.string().optional(),
   search: z.string().optional(),
@@ -241,16 +243,16 @@ export const listItemsQuerySchema = z.object({
   // ... filtros específicos do domínio
 });
 
-export { formatZodError };
+export { format_zod_error };
 ```
 
 ### 4. `service.js`: usar a factory + extensões
 
 ```js
-import { createDomainService } from '../factory.js';
-import { mapPageToItem, mapItemToNotionProperties } from './mappers.js';
+import { create_domain_service } from '../factory.js';
+import { map_page_to_item, map_item_to_notion_properties } from './mappers.js';
 
-function buildFilters({ status, search } = {}) {
+function build_filters({ status, search } = {}) {
   const filters = [];
   if (status && status !== 'all') {
     filters.push({ property: 'Status', select: { equals: status } });
@@ -261,19 +263,20 @@ function buildFilters({ status, search } = {}) {
   return filters;
 }
 
-export const { list, getById, fetchAll, create, update, remove, getOptions } = createDomainService({
-  domainName: 'itens',
-  label: 'Item',
-  mapPage: mapPageToItem,
-  mapProperties: mapItemToNotionProperties,
-  buildFilters,
-  sort: [{ property: 'Name', direction: 'ascending' }],
-  // Campo de título no objeto do app (padrão: 'name'). Books usa 'title'.
-  titleField: 'name',
-});
+export const { list, get_by_id, fetch_all, create, update, remove, get_options } =
+  create_domain_service({
+    domain_name: 'itens',
+    label: 'Item',
+    map_page: map_page_to_item,
+    map_properties: map_item_to_notion_properties,
+    build_filters,
+    sort: [{ property: 'Name', direction: 'ascending' }],
+    // Campo de título no objeto do app (padrão: 'name'). Books usa 'title'.
+    title_field: 'name',
+  });
 
 // Extensões domain-specific (opcional)
-export async function customFunction(pageId) {
+export async function custom_function(page_id) {
   // ...
 }
 ```
@@ -281,26 +284,26 @@ export async function customFunction(pageId) {
 ### 5. `controller.js`: usar a factory + handlers extras
 
 ```js
-import { createDomainController } from '../factory.js';
-import * as itemService from './service.js';
+import { create_domain_controller } from '../factory.js';
+import * as item_service from './service.js';
 import {
-  createItemSchema,
-  updateItemSchema,
-  itemIdParamSchema,
-  listItemsQuerySchema,
+  create_item_schema,
+  update_item_schema,
+  item_id_param_schema,
+  list_items_query_schema,
 } from './schema.js';
 
-const base = createDomainController(itemService, {
-  createSchema: createItemSchema,
-  updateSchema: updateItemSchema,
-  idParamSchema: itemIdParamSchema,
-  listQuerySchema: listItemsQuerySchema,
+const base = create_domain_controller(item_service, {
+  create_schema: create_item_schema,
+  update_schema: update_item_schema,
+  id_param_schema: item_id_param_schema,
+  list_query_schema: list_items_query_schema,
 });
 
-export const { list, getAll, getById, create, update, remove, getOptions } = base;
+export const { list, get_all, get_by_id, create, update, remove, get_options } = base;
 
 // Handlers domain-specific (opcional)
-export async function customHandler(req, res) {
+export async function custom_handler(req, res) {
   // ...
 }
 ```
@@ -308,13 +311,13 @@ export async function customHandler(req, res) {
 ### 6. `routes.js`: usar a factory + rotas extras
 
 ```js
-import { createDomainRoutes } from '../factory.js';
+import { create_domain_routes } from '../factory.js';
 import * as controller from './controller.js';
 
-const router = createDomainRoutes(controller);
+const router = create_domain_routes(controller);
 
 // Rotas domain-specific (opcional)
-// router.get('/custom', controller.customHandler);
+// router.get('/custom', controller.custom_handler);
 
 export default router;
 ```
@@ -322,10 +325,10 @@ export default router;
 ### 7. Registrar no `server.js`
 
 ```js
-const itensDomain = getClient('itens');
-if (itensDomain) {
-  const itensRouter = (await import('./lib/domains/itens/routes.js')).default;
-  app.use('/api/itens', itensRouter);
+const itens_domain = get_client('itens');
+if (itens_domain) {
+  const itens_router = (await import('./lib/domains/itens/routes.js')).default;
+  app.use('/api/itens', itens_router);
   console.log('🔗 Rotas [/api/itens] registradas');
 }
 ```
@@ -337,7 +340,7 @@ const domains = [
   // ...existing
   {
     name: 'itens',
-    requiredEnvVars: ['NOTION_ITENS_API_KEY', 'NOTION_ITENS_DATABASE_ID'],
+    required_env_vars: ['NOTION_ITENS_API_KEY', 'NOTION_ITENS_DATABASE_ID'],
   },
 ];
 ```
@@ -356,9 +359,9 @@ No painel da Vercel → Settings → Environment Variables, adicionar `NOTION_IT
 ## Convenções
 
 - **`delete`** é palavra reservada em JS: usar `remove` em toda a cadeia (service → controller → routes)
-- **Sem try/catch nos controllers**: Express 5 captura promises rejeitadas e repassa ao `errorHandler`
-- **Chaves de cache** usam prefixo de domínio: `{domain}:list_*`, `{domain}:all`, `{domain}:getOptions`; domínios multi-recurso incluem o recurso: `{domain}:{resource}:*`
+- **Sem try/catch nos controllers**: Express 5 captura promises rejeitadas e repassa ao `error_handler`
+- **Chaves de cache** usam prefixo de domínio: `{domain}:list_*`, `{domain}:all`, `{domain}:get_options`; domínios multi-recurso incluem o recurso: `{domain}:{resource}:*`
 - **Rate limit** é por domínio (cada API key = 1 bucket)
 - **Soft delete**: Notion não tem hard delete; `archived: true` arquiva a página
 - **Validação** acontece no controller com Zod, antes de chamar o service
-- **Erros** são mapeados via `mapNotionError` no service, nunca no controller
+- **Erros** são mapeados via `map_notion_error` no service, nunca no controller

@@ -59,7 +59,7 @@ server.js
         │   ├── controller.js # Handlers
         │   ├── service.js    # Credential check
         │   ├── schema.js     # Login Zod schema
-        │   ├── middleware.js # requireAuth (Bearer token)
+        │   ├── middleware.js # require_auth (Bearer token)
         │   └── token.js      # JWT sign/verify (HMAC)
         └── shared/
             └── validation.js # Centralized formatZodError
@@ -165,29 +165,31 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 
 ### Books `/api/books`
 
-| Method | Route      | Description                               |
-| ------ | ---------- | ----------------------------------------- |
-| GET    | `/`        | List books (paginated, search and filter) |
-| GET    | `/all`     | All books (automatic pagination)          |
-| GET    | `/options` | Available options (status, genres, etc.)  |
-| GET    | `/stats`   | Computed statistics                       |
-| GET    | `/:id`     | Book details                              |
-| POST   | `/`        | Create book (requires auth)               |
-| PATCH  | `/:id`     | Update book (requires auth)               |
-| DELETE | `/:id`     | Archive book (requires auth)              |
+| Method | Route                 | Description                                                   |
+| ------ | --------------------- | ------------------------------------------------------------- |
+| GET    | `/`                   | List books (paginated, search and filter)                     |
+| GET    | `/all`                | All books (automatic pagination)                              |
+| GET    | `/options`            | Available options (status, genres, etc.)                      |
+| GET    | `/stats`              | Computed statistics                                           |
+| GET    | `/finished-this-year` | Books finished in a given year, plus stats for the whole year |
+| GET    | `/:id`                | Book details                                                  |
+| POST   | `/`                   | Create book (requires auth)                                   |
+| PATCH  | `/:id`                | Update book (requires auth)                                   |
+| DELETE | `/:id`                | Archive book (requires auth)                                  |
 
 ### Entertainment `/api/entertainment`
 
-| Method | Route         | Description            |
-| ------ | ------------- | ---------------------- |
-| GET    | `/`           | List items (paginated) |
-| GET    | `/all`        | All items              |
-| GET    | `/options`    | Database options       |
-| GET    | `/:id`        | Item details           |
-| POST   | `/`           | Create item            |
-| PATCH  | `/:id`        | Update item            |
-| PATCH  | `/:id/status` | Update item status     |
-| DELETE | `/:id`        | Archive item           |
+| Method | Route                 | Description                                        |
+| ------ | --------------------- | -------------------------------------------------- |
+| GET    | `/`                   | List items (paginated, search and filter)          |
+| GET    | `/all`                | All items (automatic pagination)                   |
+| GET    | `/options`            | Database options                                   |
+| GET    | `/finished-this-year` | Items finished in a given year (offset pagination) |
+| GET    | `/:id`                | Item details                                       |
+| POST   | `/`                   | Create item (requires auth)                        |
+| PATCH  | `/:id`                | Update item (requires auth)                        |
+| PATCH  | `/:id/status`         | Update item status only (requires auth)            |
+| DELETE | `/:id`                | Archive item (requires auth)                       |
 
 ### Auth `/api/auth`
 
@@ -200,24 +202,26 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 
 The root returns an index of sub-resources. Accounts is read-only; the ledgers and categories support full CRUD. Write routes require auth.
 
-| Method | Route               | Description                                  |
-| ------ | ------------------- | -------------------------------------------- |
-| GET    | `/`                 | Index of sub-resources                       |
-| GET    | `/cartao`           | Card limit per card (`?mes=YYYY-MM`)         |
-| GET    | `/expenses`         | List expenses (paginated, filters)           |
-| GET    | `/expenses/all`     | All expenses                                 |
-| GET    | `/expenses/options` | Expenses database options                    |
-| GET    | `/expenses/:id`     | Expense details                              |
-| POST   | `/expenses`         | Create expense (requires auth)               |
-| PATCH  | `/expenses/:id`     | Update expense (requires auth)               |
-| DELETE | `/expenses/:id`     | Archive expense (requires auth)              |
-| GET    | `/incomes`          | List incomes (same sub-routes as expenses)   |
-| GET    | `/transfers`        | List transfers (same sub-routes as expenses) |
-| GET    | `/accounts`         | List accounts (read-only)                    |
-| GET    | `/accounts/:id`     | Account details                              |
-| GET    | `/categories`       | List categories                              |
-| GET    | `/categories/:id`   | Category details                             |
-| POST   | `/categories`       | Create category (requires auth)              |
+| Method | Route                    | Description                                    |
+| ------ | ------------------------ | ---------------------------------------------- |
+| GET    | `/`                      | Index of sub-resources                         |
+| GET    | `/cartao`                | Card limit per card (`?mes=YYYY-MM`)           |
+| GET    | `/expenses`              | List expenses (paginated, filters)             |
+| GET    | `/expenses/all`          | All expenses                                   |
+| GET    | `/expenses/options`      | Expenses database options                      |
+| GET    | `/expenses/ano/:ano`     | Expenses due in a year (no pagination)         |
+| GET    | `/expenses/:id`          | Expense details                                |
+| POST   | `/expenses`              | Create expense (requires auth)                 |
+| POST   | `/expenses/installments` | Create an installment purchase (requires auth) |
+| PATCH  | `/expenses/:id`          | Update expense (requires auth)                 |
+| DELETE | `/expenses/:id`          | Archive expense (requires auth)                |
+| GET    | `/incomes`               | List incomes (same sub-routes as expenses)     |
+| GET    | `/transfers`             | List transfers (same sub-routes as expenses)   |
+| GET    | `/accounts`              | List accounts (read-only)                      |
+| GET    | `/accounts/:id`          | Account details                                |
+| GET    | `/categories`            | List categories                                |
+| GET    | `/categories/:id`        | Category details                               |
+| POST   | `/categories`            | Create category (requires auth)                |
 
 `/accounts` returns the raw Notion data for every account (debit and credit): `tipo`, `limite`, `saldoInicial` and `saldo`, the `Balance` formula that Notion computes from rollups. `/cartao` is a derived view on top of it, calculated by the API and restricted to credit accounts. It answers "how much can I still spend": expenses on the card reduce `disponivel`, and a bank-to-card transfer (invoice payment) gives it back.
 
@@ -247,6 +251,9 @@ curl "http://localhost:3000/api/books?status=Reading&search=Harry"
 
 # Filter by genre (comma-separated or repeated key, combined as OR)
 curl "http://localhost:3000/api/books?genres=Fantasy,Horror"
+
+# Books finished in 2026, with year-wide stats alongside the page
+curl "http://localhost:3000/api/books/finished-this-year?year=2026&pageSize=10"
 
 # Sign in
 curl -X POST http://localhost:3000/api/auth/login \
@@ -349,7 +356,7 @@ Full flow and rationale live in `docs/auth.md`.
 | `express.urlencoded` | URL-encoded parsing                   |
 | Logger               | Request logging to console            |
 | Error Handler        | Global error handling                 |
-| `requireAuth`        | Bearer token validation (auth domain) |
+| `require_auth`       | Bearer token validation (auth domain) |
 
 ## Error Handling
 
