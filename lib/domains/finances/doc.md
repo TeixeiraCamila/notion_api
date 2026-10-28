@@ -84,7 +84,7 @@ Faz o `fetch_all` em cache (já pagina tudo) e filtra por
 ### Cartão (`GET /cartao`)
 
 Para cada conta `Tipo = Crédito`: `disponivel = limite − (despesas −
-transferências recebidas)`, nunca abaixo de 0; `faturaDoMes` soma despesas com
+valores recebidos (transferências para o cartão + receitas na conta do cartão)`, nunca abaixo de 0; `faturaDoMes` soma despesas com
 `paymentDate` no mês pedido.
 
 ## Observações e gotchas

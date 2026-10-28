@@ -865,7 +865,7 @@ curl "http://localhost:3000/api/finances/cartao?mes=2026-10"
 }
 ```
 
-Fórmulas: `usado = max(0, despesas − transferências recebidas)`, `disponivel = max(0, limite − usado)`, `faturaDoMes = soma das despesas cujo paymentDate cai no mês` (somadas no campo `usado` quando não pagas).
+Fórmulas: `usado = max(0, despesas − (transferências para o cartão + receitas na conta do cartão))`, `disponivel = max(0, limite − usado)`, `faturaDoMes = soma das despesas cujo paymentDate cai no mês` (somadas no campo `usado` quando não pagas).
 
 ---
 
