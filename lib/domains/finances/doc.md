@@ -21,18 +21,19 @@ expandidos sem chamadas extras no front).
 
 ## Rotas
 
-| Método           | Caminho                                      | Auth          | Descrição                                                         |
-| ---------------- | -------------------------------------------- | ------------- | ----------------------------------------------------------------- |
-| `GET`            | `/api/finances/`                             | não           | Índice dos sub-recursos + `/cartao`                               |
-| `GET`            | `/api/finances/cartao`                       | não           | Limite/usado/disponível/fatura por cartão (`?mes=AAAA-MM`)        |
-| `POST`           | `/api/finances/expenses/installments`        | **sim**       | Cria N parcelas em lote (ver abaixo)                              |
-| `GET`            | `/api/finances/expenses/ano/:ano`            | não           | Despesas com `Payment Date` no ano (`:ano` = AAAA), sem paginação |
-| `GET/POST`       | `/api/finances/{expenses,incomes,transfers}` | não / **sim** | CRUD dos 3 recursos com movimento (escritas autenticadas)         |
-| `GET`            | `/api/finances/accounts`                     | não           | Somente leitura (`read_only: true`) — o Notion é a fonte          |
-| `GET/POST`       | `/api/finances/categories`                   | não / **sim** | CRUD de categorias (escritas autenticadas; nome + orçamento)      |
-| `GET`            | `/api/finances/<recurso>/all`                | não           | Todos os registros sem paginação                                  |
-| `GET`            | `/api/finances/<recurso>/options`            | não           | Opções de select/status                                           |
-| `PATCH`/`DELETE` | `/api/finances/<recurso>/:id`                | **sim**       | Atualização / exclusão lógica                                     |
+| Método           | Caminho                                             | Auth          | Descrição                                                         |
+| ---------------- | --------------------------------------------------- | ------------- | ----------------------------------------------------------------- |
+| `GET`            | `/api/finances/`                                    | não           | Índice dos sub-recursos + `/cartao`                               |
+| `GET`            | `/api/finances/cartao`                              | não           | Limite/usado/disponível/fatura por cartão (`?mes=AAAA-MM`)        |
+| `GET`            | `/api/finances/accounts/resumo?mes=AAAA-MM&id=UUID` | não           | Saldo e totais mensais por conta (id opcional; sem id, todas)     |
+| `POST`           | `/api/finances/expenses/installments`               | **sim**       | Cria N parcelas em lote (ver abaixo)                              |
+| `GET`            | `/api/finances/expenses/ano/:ano`                   | não           | Despesas com `Payment Date` no ano (`:ano` = AAAA), sem paginação |
+| `GET/POST`       | `/api/finances/{expenses,incomes,transfers}`        | não / **sim** | CRUD dos 3 recursos com movimento (escritas autenticadas)         |
+| `GET`            | `/api/finances/accounts`                            | não           | Somente leitura (`read_only: true`) — o Notion é a fonte          |
+| `GET/POST`       | `/api/finances/categories`                          | não / **sim** | CRUD de categorias (escritas autenticadas; nome + orçamento)      |
+| `GET`            | `/api/finances/<recurso>/all`                       | não           | Todos os registros sem paginação                                  |
+| `GET`            | `/api/finances/<recurso>/options`                   | não           | Opções de select/status                                           |
+| `PATCH`/`DELETE` | `/api/finances/<recurso>/:id`                       | **sim**       | Atualização / exclusão lógica                                     |
 
 ## Como funciona
 
@@ -86,6 +87,15 @@ Faz o `fetch_all` em cache (já pagina tudo) e filtra por
 Para cada conta `Tipo = Crédito`: `disponivel = limite − (despesas −
 valores recebidos (transferências para o cartão + receitas na conta do cartão)`, nunca abaixo de 0; `faturaDoMes` soma despesas com
 `paymentDate` no mês pedido.
+
+### Resumo mensal das contas (`GET /accounts/resumo`)
+
+Recebe o mês obrigatório em `?mes=AAAA-MM` e o UUID opcional em `?id=UUID`.
+Sem id, retorna todas as contas. Para cada conta, retorna somente `saldo`
+(saldo final do mês), `totalExpenses` e `totalIncomes`, além do id e nome para
+identificação. Transferências afetam o saldo, mas não os totais de despesas e
+receitas. Despesas usam `Payment Date`, com fallback para `Date`. O caminho
+legado `/accounts/:id/resumo?mes=AAAA-MM` permanece aceito.
 
 ## Observações e gotchas
 

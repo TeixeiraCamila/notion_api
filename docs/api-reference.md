@@ -1089,6 +1089,44 @@ Referência de contas/cartões, mantida no Notion. Sem `POST`/`PATCH`/`DELETE`. 
 
 `saldo` vem da fórmula `Balance` do Notion (`Initial Amount + receitas − despesas ± transferências`). Campos vazios são omitidos da resposta.
 
+#### `GET /api/finances/accounts/resumo?mes=AAAA-MM&id=UUID`: resumo mensal das contas
+
+Retorna, para cada conta solicitada, o saldo final calculado e os totais de
+despesas e receitas do período. Sem `id`, retorna esses valores para todas as
+contas. Transferências afetam o saldo, mas não entram nos totais de despesas e
+receitas. Despesas usam `Payment Date` (com fallback para `Date`).
+
+**Request:**
+
+```bash
+curl "http://localhost:3000/api/finances/accounts/resumo?mes=2026-10"
+curl "http://localhost:3000/api/finances/accounts/resumo?mes=2026-10&id=3f1c7a2b-5324-81ab-ac9b-ec77f8a2e87d"
+```
+
+`mes` é obrigatório no formato `AAAA-MM`; `id` é opcional. A rota é pública,
+como as demais rotas `GET` do domínio. O caminho legado
+`GET /api/finances/accounts/:id/resumo?mes=AAAA-MM` continua aceito.
+
+**Response `200`:**
+
+```json
+{
+  "data": [
+    {
+      "id": "3f1c7a2b-5324-81ab-ac9b-ec77f8a2e87d",
+      "nome": "Conta principal",
+      "saldo": 2450,
+      "totalExpenses": 550,
+      "totalIncomes": 1000
+    }
+  ]
+}
+```
+
+`saldo` é o saldo no fim do mês: saldo inicial da conta mais receitas e
+transferências recebidas, menos despesas e transferências enviadas até o período
+selecionado. Mês inválido retorna `400`; conta inexistente retorna `404`.
+
 ---
 
 ### Categories `/api/finances/categories`

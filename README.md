@@ -202,26 +202,27 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 
 The root returns an index of sub-resources. Accounts is read-only; the ledgers and categories support full CRUD. Write routes require auth.
 
-| Method | Route                    | Description                                    |
-| ------ | ------------------------ | ---------------------------------------------- |
-| GET    | `/`                      | Index of sub-resources                         |
-| GET    | `/cartao`                | Card limit per card (`?mes=YYYY-MM`)           |
-| GET    | `/expenses`              | List expenses (paginated, filters)             |
-| GET    | `/expenses/all`          | All expenses                                   |
-| GET    | `/expenses/options`      | Expenses database options                      |
-| GET    | `/expenses/ano/:ano`     | Expenses due in a year (no pagination)         |
-| GET    | `/expenses/:id`          | Expense details                                |
-| POST   | `/expenses`              | Create expense (requires auth)                 |
-| POST   | `/expenses/installments` | Create an installment purchase (requires auth) |
-| PATCH  | `/expenses/:id`          | Update expense (requires auth)                 |
-| DELETE | `/expenses/:id`          | Archive expense (requires auth)                |
-| GET    | `/incomes`               | List incomes (same sub-routes as expenses)     |
-| GET    | `/transfers`             | List transfers (same sub-routes as expenses)   |
-| GET    | `/accounts`              | List accounts (read-only)                      |
-| GET    | `/accounts/:id`          | Account details                                |
-| GET    | `/categories`            | List categories                                |
-| GET    | `/categories/:id`        | Category details                               |
-| POST   | `/categories`            | Create category (requires auth)                |
+| Method | Route                    | Description                                                               |
+| ------ | ------------------------ | ------------------------------------------------------------------------- |
+| GET    | `/`                      | Index of sub-resources                                                    |
+| GET    | `/cartao`                | Card limit per card (`?mes=YYYY-MM`)                                      |
+| GET    | `/expenses`              | List expenses (paginated, filters)                                        |
+| GET    | `/expenses/all`          | All expenses                                                              |
+| GET    | `/expenses/options`      | Expenses database options                                                 |
+| GET    | `/expenses/ano/:ano`     | Expenses due in a year (no pagination)                                    |
+| GET    | `/expenses/:id`          | Expense details                                                           |
+| POST   | `/expenses`              | Create expense (requires auth)                                            |
+| POST   | `/expenses/installments` | Create an installment purchase (requires auth)                            |
+| PATCH  | `/expenses/:id`          | Update expense (requires auth)                                            |
+| DELETE | `/expenses/:id`          | Archive expense (requires auth)                                           |
+| GET    | `/incomes`               | List incomes (same sub-routes as expenses)                                |
+| GET    | `/transfers`             | List transfers (same sub-routes as expenses)                              |
+| GET    | `/accounts`              | List accounts (read-only)                                                 |
+| GET    | `/accounts/:id`          | Account details                                                           |
+| GET    | `/accounts/resumo`       | Monthly balance and income/expense totals (`?mes=YYYY-MM`, optional `id`) |
+| GET    | `/categories`            | List categories                                                           |
+| GET    | `/categories/:id`        | Category details                                                          |
+| POST   | `/categories`            | Create category (requires auth)                                           |
 
 `/accounts` returns the raw Notion data for every account (debit and credit): `tipo`, `limite`, `saldoInicial` and `saldo`, the `Balance` formula that Notion computes from rollups. `/cartao` is a derived view on top of it, calculated by the API and restricted to credit accounts. It answers "how much can I still spend": expenses on the card reduce `disponivel`, and a bank-to-card transfer (invoice payment) gives it back.
 
@@ -232,6 +233,7 @@ faturaDoMes = expenses with paymentDate in the month (?mes=YYYY-MM)
 ```
 
 Use `/accounts` to list and inspect accounts; use `/cartao` when the frontend needs a card's usable limit.
+Use `/accounts/resumo?mes=YYYY-MM&id=...` for one account or omit `id` to get all accounts. Each result includes the closing balance and monthly expense/income totals; transfers affect the balance.
 
 ### System
 
