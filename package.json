@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "backup": "node scripts/notion_export.mjs all",
     "vercel-build": "echo 'Build complete'",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

@@ -2,6 +2,7 @@
 // Detecta sozinho se a env aponta para um database direto (books, entertainment)
 // ou para uma página com child databases (finances).
 // Uso: node scripts/notion_export.mjs <dominio> [caminho/saida.json]
+//      node scripts/notion_export.mjs all
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import 'dotenv/config';
@@ -18,6 +19,11 @@ function dominios_disponiveis() {
         .replace(/^NOTION_/, '')
         .replace(/_API_KEY$/, '')
         .toLowerCase()
+    )
+    .filter(
+      (dominio) =>
+        process.env[`NOTION_${dominio.toUpperCase()}_API_KEY`] &&
+        process.env[`NOTION_${dominio.toUpperCase()}_DATABASE_ID`]
     );
 }
 
@@ -83,26 +89,14 @@ async function resolver_databases(chamada, client, raiz) {
   }
 }
 
-async function main() {
-  const [arg_dominio, arg_saida] = process.argv.slice(2);
-
-  if (!arg_dominio) {
-    console.log('Uso: node scripts/notion_export.mjs <dominio> [caminho/saida.json]');
-    console.log(`Domínios com env no .env: ${dominios_disponiveis().join(', ') || 'nenhum'}`);
-    process.exit(1);
-  }
-
-  const dominio = arg_dominio.toLowerCase();
+async function exportar_dominio(dominio, saida) {
   const domain = get_client(dominio);
   if (!domain) {
-    console.log(
-      `❌ Domínio "${dominio}" sem NOTION_${dominio.toUpperCase()}_API_KEY/_DATABASE_ID no .env`
+    throw new Error(
+      `Domínio "${dominio}" sem NOTION_${dominio.toUpperCase()}_API_KEY/_DATABASE_ID no .env`
     );
-    console.log(`Domínios disponíveis: ${dominios_disponiveis().join(', ') || 'nenhum'}`);
-    process.exit(1);
   }
 
-  const saida = path.resolve(arg_saida ?? `lib/domains/${dominio}/backup/notion_export.json`);
   // Rate limiter por domínio de integração, igual ao runtime do servidor
   const chamada = (fn) => with_rate_limit(dominio, fn);
 
@@ -135,7 +129,59 @@ async function main() {
   console.log(`🏁 Export salvo em ${saida}`);
 }
 
+async function main() {
+  const [arg_dominio, arg_saida] = process.argv.slice(2);
+
+  if (!arg_dominio) {
+    console.log('Uso: node scripts/notion_export.mjs <dominio> [caminho/saida.json]');
+    console.log('     npm run backup (exporta todos os domínios Notion configurados)');
+    console.log(`Domínios disponíveis: ${dominios_disponiveis().join(', ') || 'nenhum'}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const exportar_todos = arg_dominio.toLowerCase() === 'all';
+  if (exportar_todos && arg_saida) {
+    console.error('❌ Não informe um arquivo de saída ao exportar todos os domínios');
+    process.exitCode = 1;
+    return;
+  }
+
+  const dominios = exportar_todos
+    ? dominios_disponiveis()
+    : [arg_dominio.toLowerCase()];
+  if (dominios.length === 0) {
+    console.error('❌ Nenhum domínio Notion configurado para backup');
+    process.exitCode = 1;
+    return;
+  }
+
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+  let falhas = 0;
+
+  for (const dominio of dominios) {
+    const saida = path.resolve(
+      arg_saida ??
+        (exportar_todos
+          ? `lib/domains/${dominio}/backup/notion_export_${timestamp}.json`
+          : `lib/domains/${dominio}/backup/notion_export.json`)
+    );
+
+    try {
+      await exportar_dominio(dominio, saida);
+    } catch (erro) {
+      falhas += 1;
+      console.error(`❌ Backup de "${dominio}" falhou: ${erro.message}`);
+    }
+  }
+
+  if (falhas > 0) {
+    console.error(`❌ ${falhas} domínio(s) não foram exportados`);
+    process.exitCode = 1;
+  }
+}
+
 main().catch((erro) => {
-  console.log(`❌ Erro: ${erro.message}`);
-  process.exit(1);
+  console.error(`❌ Erro no backup: ${erro.message}`);
+  process.exitCode = 1;
 });
