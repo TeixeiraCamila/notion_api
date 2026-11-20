@@ -14,7 +14,7 @@ CRUD completo gerado pela factory + extensões próprias (stats, conteúdo).
 | `service.js`                | Service base (factory) + filtros, busca por atalho, estatísticas e conteúdo de blocos                 | `list`, `get_by_id`, `fetch_all`, `create`, `update`, `remove`, `get_options`, `get_domain`, `get_book_stats`, `get_books_finished_this_year`, `append_page_content`, `update_page_content` |
 | `schema.js`                 | Schemas Zod: criação, atualização, conteúdo, `:id`, query strings                                     | `create_book_schema`, `update_book_schema`, `create_content_schema`, `book_id_param_schema`, `book_search_by_schema`, `list_books_query_schema`, `finished_this_year_books_query_schema`    |
 | `mappers.js`                | Página Notion ↔ objeto do livro (e clone com proteção contra referência circular)                     | `map_page_to_book`, `map_book_to_notion_properties`                                                                                                                                         |
-| `backup/notion_export.json` | Exportação de segurança do database (dado, não código)                                                | —                                                                                                                                                                                           |
+| `backup/notion_export_*.json` | Snapshots de backup do database (dados locais ignorados pelo Git) | — |
 
 ## Rotas
 

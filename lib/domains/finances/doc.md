@@ -17,7 +17,7 @@ expandidos sem chamadas extras no front).
 | `schema.js`                 | Schemas Zod de CRUD, queries e cartão/parcelamento                                   | `create/update/list_*` (5 recursos), `create_installments_schema`, `cartao_query_schema`, helpers de id/query                                                                                                     |
 | `mappers.js`                | Página Notion ↔ objeto, **um par por recurso**                                       | `map_expense_page/to_notion`, `map_income_*`, `map_transfer_*`, `map_account_page`, `map_category_page`                                                                                                           |
 | `discovery.js`              | Varre a página raiz procurando os child databases (a env aponta para página, não DB) | `descobrir_databases(client, root_id)`                                                                                                                                                                            |
-| `backup/notion_export.json` | Exportação de segurança (dado, não código)                                           | —                                                                                                                                                                                                                 |
+| `backup/notion_export_*.json` | Snapshots de backup dos databases (dados locais ignorados pelo Git) | — |
 
 ## Rotas
 

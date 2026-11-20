@@ -157,9 +157,15 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 | --------------------------------- | ---------------------------------------------- |
 | `npm run dev`                     | Starts server with hot reload (`node --watch`) |
 | `npm start`                       | Starts server in production mode               |
+| `npm run backup`                  | Exports configured Notion domains to timestamped JSON snapshots |
 | `npm run vercel-build`            | Build for Vercel deploy                        |
 | `npm run lint` / `lint:fix`       | ESLint                                         |
 | `npm run format` / `format:check` | Prettier                                       |
+
+`npm run backup` saves one snapshot per configured Notion domain under
+`lib/domains/<domain>/backup/`. The `auth` domain has no Notion database and is
+not included. The individual exporter remains available with
+`node scripts/notion_export.mjs <domain> [output.json]`.
 
 ## Routes
 

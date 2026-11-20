@@ -14,7 +14,7 @@ CRUD completo gerado pela factory + 2 extensões (`PATCH /:id/status`, `/finishe
 | `service.js` | Service base (factory) + filtros + status validado + finalizados do ano | `list`, `get_by_id`, `fetch_all`, `create`, `update`, `remove`, `get_options`, `update_status`, `get_entertainment_finished_this_year` |
 | `schema.js` | Schemas Zod: criação, atualização, status, `:id`, query strings | `create_entertainment_schema`, `update_entertainment_schema`, `update_entertainment_status_schema`, `entertainment_id_param_schema`, `list_entertainment_query_schema`, `finished_this_year_entertainment_query_schema` |
 | `mappers.js` | Página Notion ↔ objeto de entretenimento | `map_page_to_entertainment`, `map_entertainment_to_notion_properties` |
-| `backup/notion_export.json` | Exportação de segurança do database (dado, não código) | — |
+| `backup/notion_export_*.json` | Snapshots de backup do database (dados locais ignorados pelo Git) | — |
 
 ## Rotas
 
