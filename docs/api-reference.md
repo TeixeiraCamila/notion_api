@@ -971,15 +971,15 @@ do sub-router `/expenses` (ordem de registro do Express).
 
 **Request Body (JSON):**
 
-| Campo             | Tipo     | Obrigatório | Descrição                                            |
-| ----------------- | -------- | ----------- | ---------------------------------------------------- |
-| `name`            | string   | Sim         | Nome da compra (vai para todas as parcelas)          |
-| `totalAmount`     | number   | Sim         | Valor **total** da compra (não da parcela)           |
-| `purchaseDate`    | string   | Sim         | Data da compra (AAAA-MM-DD)                          |
-| `parcelas`        | number   | Não         | Quantidade de parcelas, 1–72 (padrão: 1)             |
-| `conta`           | string   | Sim         | Id ou nome da conta/cartão                           |
-| `categoria`       | string[] | Não         | Ids ou nomes de categorias                           |
-| `parcelasValores` | array    | Não         | `{ amount, paymentDate, parcelaAtual? }` por parcela |
+| Campo             | Tipo     | Obrigatório | Descrição                                                   |
+| ----------------- | -------- | ----------- | ----------------------------------------------------------- |
+| `name`            | string   | Sim         | Nome da compra (vai para todas as parcelas)                 |
+| `totalAmount`     | number   | Sim         | Valor **total** da compra (não da parcela)                  |
+| `purchaseDate`    | string   | Sim         | Data da compra (AAAA-MM-DD)                                 |
+| `parcelas`        | number   | Não         | Quantidade de parcelas, 1–72 (padrão: 1)                    |
+| `conta`           | string   | Sim         | Id ou nome da conta/cartão                                  |
+| `categoria`       | string[] | Não         | Ids ou nomes de categorias                                  |
+| `parcelasValores` | array    | Não         | `{ amount, paymentDate, parcelaAtual?, skip? }` por parcela |
 
 **Request:**
 
@@ -998,6 +998,7 @@ no mesmo formato do `GET /expenses`.
 - `parcelas > 1` exige conta com `Tipo = Crédito` → `400` `Compras parceladas só podem ser feitas em contas de crédito: "X" é Débito`.
 - `parcelasValores.length !== parcelas` → `400` `Quantidade de parcelasValores difere de 'parcelas'`.
 - Soma de `parcelasValores` divergindo de `totalAmount` (tolerância 0,01) → `400` `Soma dos valores das parcelas difere do valor total (tolerância 0,01)`.
+- `parcelasValores[].skip: true` (padrão `false`) marca linha removida no front: a validação usa a tabela inteira, mas essa linha **não é criada**. `parcelas`, `totalAmount`, `parcelaAtual` e `totalDeParcelas` permanecem originais; response traz só as parcelas criadas.
 - Sem `parcelasValores`, os valores são distribuídos em centavos com o resto na última parcela, e as datas avançam mês a mês — no crédito a 1ª parcela cai no **mês seguinte** à compra, com clamp para o último dia do mês destino.
 - **Não é atômico:** falha no meio deixa as parcelas já criadas no Notion.
 

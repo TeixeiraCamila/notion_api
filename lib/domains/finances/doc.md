@@ -69,7 +69,9 @@ As relações saem só com ids; `contexto_expenses()` monta Maps id→objeto e
 4. `criar_compra_parcelada` no service: resolve relações → monta as parcelas
    (distribuição automática em centavos inteiros com `Math.round` antes do
    floor, resto na última; ou usa os valores editados, validando soma com
-   tolerância de 0,01) → cria sequencialmente (rate limit 3 req/s) → linka a
+   tolerância de 0,01). Linhas com `skip: true` passam na validação da tabela
+   inteira, mas não são criadas; `parcelaAtual` e `totalDeParcelas` permanecem
+   originais. Depois cria sequencialmente (rate limit 3 req/s) → linka a
    self-relation `Compra` entre as irmãs → responde enriquecido.
 5. **Não atômico**: falha no meio deixa as criadas no Notion, não linka e
    propaga o erro.
