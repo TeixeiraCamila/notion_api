@@ -305,7 +305,7 @@ Atualiza parcialmente um livro existente. Todos os campos são opcionais (PATCH 
 | ----- | ------ | ------------------- |
 | `id`  | string | ID da página Notion |
 
-**Request Body:** Mesmos campos do POST, todos opcionais.
+**Request Body:** Mesmos campos do POST, todos opcionais. `startEnd: null` limpa as datas; omitir o campo preserva o valor atual.
 
 **Request:**
 

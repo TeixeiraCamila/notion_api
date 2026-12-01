@@ -64,3 +64,4 @@ CRUD completo gerado pela factory + extensões próprias (stats, conteúdo).
 - `?genres=A&genres=B` (array) e `?genres=A,B` (string) são normalizados pelo
   schema — Express 5 usa o parser _simple_.
 - `create_book_schema` e `update_book_schema` aceitam `startEnd` como string **ou** objeto `{ start, end }`.
+- No PATCH, `startEnd: null` limpa as datas; omitir o campo preserva o valor atual.
