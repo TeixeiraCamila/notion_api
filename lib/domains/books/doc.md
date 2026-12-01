@@ -63,4 +63,4 @@ CRUD completo gerado pela factory + extensões próprias (stats, conteúdo).
   limpar um select (string vazia viraria `select: { name: '' }` → 400).
 - `?genres=A&genres=B` (array) e `?genres=A,B` (string) são normalizados pelo
   schema — Express 5 usa o parser _simple_.
-- `update_book_schema` aceita `startEnd` como string **ou** objeto `{ start, end }`.
+- `create_book_schema` e `update_book_schema` aceitam `startEnd` como string **ou** objeto `{ start, end }`.

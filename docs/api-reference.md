@@ -243,7 +243,7 @@ Cria um novo livro no banco Notion.
 | `status`         | string \| null     | Não         | Status de leitura                      |
 | `pages`          | object             | Não         | `{ totalPages, currentlyPage }`        |
 | `wasReadIn`      | string[]           | Não         | Anos de leitura                        |
-| `startEnd`       | string             | Não         | Data de início (ISO)                   |
+| `startEnd`       | string \| object   | Não         | Data ISO ou `{ start, end }`           |
 | `coverUrl`       | string             | Não         | URL da capa                            |
 | `type`           | string \| string[] | Não         | Tipo (Audiobook, Kindle, Mangá, Paper) |
 | `literaryAtlas`  | string             | Não         | Atlas literário                        |
