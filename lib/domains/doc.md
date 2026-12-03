@@ -7,20 +7,23 @@ gera as 3 camadas do CRUD.
 
 ## Arquivos desta pasta
 
-| Arquivo | O que faz | Exports |
-|---|---|---|
-| `index.js` | Registro central dos domínios + env vars obrigatórias de cada um | `get_domains_info()` |
+| Arquivo      | O que faz                                                                        | Exports                                                                     |
+| ------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `index.js`   | Registro central dos domínios + env vars obrigatórias de cada um                 | `get_domains_info()`                                                        |
 | `factory.js` | Fábrica das 3 camadas (service/controller/routes) a partir de config declarativa | `create_domain_service`, `create_domain_controller`, `create_domain_routes` |
-| `doc.md` | Este mapa geral. | — |
+| `doc.md`     | Este mapa geral.                                                                 | —                                                                           |
 
 ### `index.js`
 
-Declara a lista fixa de domínios (`books`, `entertainment`, `finances`, `auth`) e
-as env vars que precisam existir no `.env` para cada um estar ativo:
+Declara a lista pública de domínios (`books`, `entertainment`, `finances`) e as
+env vars que precisam existir no `.env` para cada um estar ativo. O domínio `auth`
+fica fora do registro de propósito: não aparece na raiz nem no 404.
 
 - `is_domain_active(domain)` — checa se **todas** as env vars do domínio estão preenchidas
-- `get_domains_info()` — devolve `[{ name, active }]`; usado pelo `server.js` para o
+- `get_domains_info()` — devolve `[{ name, active, base_path, subdomains }]`, com as
+  sub-rotas e filtros de exemplo de cada domínio; usado pelo `server.js` para o
   índice da API, para registrar rotas e para o `404` informar rotas disponíveis
+  (`base_path`, que antes saía `undefined`)
 
 Obs.: o registro efetivo das rotas acontece no `server.js`, que só monta o router
 do domínio se o cliente Notion dele existir (env válida).
@@ -51,10 +54,10 @@ Elimina duplicação: os domínios CRUD declaram configuração e recebem as 3 c
 
 ## Domínios
 
-| Domínio | Rota base | Documentação |
-|---|---|---|
-| `books` | `/api/books` | [books/doc.md](books/doc.md) |
+| Domínio         | Rota base            | Documentação                                 |
+| --------------- | -------------------- | -------------------------------------------- |
+| `books`         | `/api/books`         | [books/doc.md](books/doc.md)                 |
 | `entertainment` | `/api/entertainment` | [entertainment/doc.md](entertainment/doc.md) |
-| `finances` | `/api/finances` | [finances/doc.md](finances/doc.md) |
-| `auth` | `/api/auth` | [auth/doc.md](auth/doc.md) |
-| `shared` | (sem rota) | [shared/doc.md](shared/doc.md) |
+| `finances`      | `/api/finances`      | [finances/doc.md](finances/doc.md)           |
+| `auth`          | `/api/auth`          | [auth/doc.md](auth/doc.md)                   |
+| `shared`        | (sem rota)           | [shared/doc.md](shared/doc.md)               |

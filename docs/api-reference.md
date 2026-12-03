@@ -33,13 +33,97 @@ Retorna informações da API: versão, status e domínios ativos.
   "status": "online",
   "active_domains": ["books", "entertainment", "finances"],
   "domains": [
-    { "name": "books", "active": true },
-    { "name": "entertainment", "active": true },
-    { "name": "finances", "active": true },
-    { "name": "auth", "active": true }
+    {
+      "name": "books",
+      "active": true,
+      "base_path": "/api/books",
+      "subdomains": [
+        "GET /api/books",
+        "GET /api/books?status=Reading&pageSize=10",
+        "GET /api/books?genres=Fantasy,Horror",
+        "GET /api/books?search=herbert&searchBy=author",
+        "GET /api/books/all",
+        "GET /api/books/options",
+        "GET /api/books/stats",
+        "GET /api/books/finished-this-year?year=2026&pageSize=10",
+        "GET /api/books/:id",
+        "POST /api/books",
+        "PATCH /api/books/:id",
+        "DELETE /api/books/:id"
+      ]
+    },
+    {
+      "name": "entertainment",
+      "active": true,
+      "base_path": "/api/entertainment",
+      "subdomains": [
+        "GET /api/entertainment",
+        "GET /api/entertainment?status=Watching&pageSize=10",
+        "GET /api/entertainment?studios=Ghibli,Film%20House",
+        "GET /api/entertainment/all",
+        "GET /api/entertainment/options",
+        "GET /api/entertainment/finished-this-year?year=2026&pageSize=10",
+        "GET /api/entertainment/:id",
+        "POST /api/entertainment",
+        "PATCH /api/entertainment/:id",
+        "PATCH /api/entertainment/:id/status",
+        "DELETE /api/entertainment/:id"
+      ]
+    },
+    {
+      "name": "finances",
+      "active": true,
+      "base_path": "/api/finances",
+      "subdomains": [
+        "GET /api/finances",
+        "GET /api/finances/cartao?mes=2026-10",
+        "GET /api/finances/stats/cashflow",
+        "GET /api/finances/stats/categories",
+        "GET /api/finances/stats/resumo",
+        "GET /api/finances/accounts/resumo?mes=2026-10",
+        "GET /api/finances/accounts/:id/resumo?mes=2026-10",
+        "GET /api/finances/expenses?metodo=credito&conta=Papi&de=2026-10-01&ate=2026-10-31",
+        "GET /api/finances/expenses/ano/2026",
+        "GET /api/finances/expenses/all",
+        "GET /api/finances/expenses/options",
+        "GET /api/finances/expenses/:id",
+        "POST /api/finances/expenses",
+        "POST /api/finances/expenses/installments",
+        "PATCH /api/finances/expenses/:id",
+        "DELETE /api/finances/expenses/:id",
+        "GET /api/finances/incomes?conta=Mami&de=2026-10-01&ate=2026-10-31",
+        "GET /api/finances/incomes/ano/2026",
+        "GET /api/finances/incomes/all",
+        "GET /api/finances/incomes/options",
+        "GET /api/finances/incomes/:id",
+        "POST /api/finances/incomes",
+        "PATCH /api/finances/incomes/:id",
+        "DELETE /api/finances/incomes/:id",
+        "GET /api/finances/transfers?contaOrigem=Mami&contaDestino=Papi",
+        "GET /api/finances/transfers/all",
+        "GET /api/finances/transfers/options",
+        "GET /api/finances/transfers/:id",
+        "POST /api/finances/transfers",
+        "PATCH /api/finances/transfers/:id",
+        "DELETE /api/finances/transfers/:id",
+        "GET /api/finances/accounts",
+        "GET /api/finances/accounts/all",
+        "GET /api/finances/accounts/:id",
+        "GET /api/finances/categories",
+        "GET /api/finances/categories/all",
+        "GET /api/finances/categories/:id",
+        "POST /api/finances/categories",
+        "PATCH /api/finances/categories/:id",
+        "DELETE /api/finances/categories/:id"
+      ]
+    }
   ]
 }
 ```
+
+Cada `subdomains` lista método, caminho e um exemplo de filtro. Domínios sem env
+válida aparecem com `active: false`; a rota `base_path` continua no objeto. O
+domínio `auth` não aparece na raiz nem no 404, mesmo quando ativo.
 
 ### `GET /health`
 
@@ -1207,7 +1291,7 @@ O middleware do `cors` rejeita origens fora da allowlist com um `Error` simples
 {
   "error": "Rota não encontrada",
   "message": "A rota /api/invalido não existe",
-  "availableRoutes": ["/api/books", "/api/entertainment", "/api/finances", "/api/auth"]
+  "availableRoutes": ["/api/books", "/api/entertainment", "/api/finances"]
 }
 ```
 

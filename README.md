@@ -153,14 +153,14 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:5174
 
 ## Scripts
 
-| Command                           | Description                                    |
-| --------------------------------- | ---------------------------------------------- |
-| `npm run dev`                     | Starts server with hot reload (`node --watch`) |
-| `npm start`                       | Starts server in production mode               |
+| Command                           | Description                                                     |
+| --------------------------------- | --------------------------------------------------------------- |
+| `npm run dev`                     | Starts server with hot reload (`node --watch`)                  |
+| `npm start`                       | Starts server in production mode                                |
 | `npm run backup`                  | Exports configured Notion domains to timestamped JSON snapshots |
-| `npm run vercel-build`            | Build for Vercel deploy                        |
-| `npm run lint` / `lint:fix`       | ESLint                                         |
-| `npm run format` / `format:check` | Prettier                                       |
+| `npm run vercel-build`            | Build for Vercel deploy                                         |
+| `npm run lint` / `lint:fix`       | ESLint                                                          |
+| `npm run format` / `format:check` | Prettier                                                        |
 
 `npm run backup` saves one snapshot per configured Notion domain under
 `lib/domains/<domain>/backup/`. The `auth` domain has no Notion database and is
@@ -243,10 +243,10 @@ Use `/accounts/resumo?mes=YYYY-MM&id=...` for one account or omit `id` to get al
 
 ### System
 
-| Method | Route     | Description                        |
-| ------ | --------- | ---------------------------------- |
-| GET    | `/`       | API info (version, active domains) |
-| GET    | `/health` | Health check                       |
+| Method | Route     | Description                                                   |
+| ------ | --------- | ------------------------------------------------------------- |
+| GET    | `/`       | API info (version, active domains, base paths and sub-routes) |
+| GET    | `/health` | Health check                                                  |
 
 ## Request Examples
 

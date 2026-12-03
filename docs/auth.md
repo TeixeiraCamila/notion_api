@@ -103,7 +103,7 @@ router.get('/me', require_auth, handle_me);
 ### 3.7 Registro: `server.js` e `lib/domains/index.js`
 
 - `server.js`: monta `/api/auth` **somente se** `AUTH_ACCESS_CODE` e `AUTH_JWT_SECRET` existirem: mesma convenção de "domínio ativo só com env válida" usada nos demais.
-- `lib/domains/index.js`: adiciona `{ name: 'auth', requiredEnvVars: ['AUTH_ACCESS_CODE', 'AUTH_JWT_SECRET'] }`; o domínio aparece na resposta da rota raiz (`get_domains_info()`).
+- `lib/domains/index.js`: **não** registra o domínio `auth`; ele fica fora de `get_domains_info()` de propósito, então não aparece na rota raiz nem no 404. As rotas de `auth` continuam montadas pelo `server.js`.
 
 ### 3.8 Proteção das escritas
 
